@@ -1581,6 +1581,25 @@ class AppTextFr extends AppText {
   String get chatsPinNote => 'Uniquement sur cet appareil. Rien n\'est envoyé.';
 
   @override
+  String get chatsSectionRequests => 'Demandes';
+
+  @override
+  String get chatsSectionPinned => 'Épinglées';
+
+  @override
+  String get requestAccept => 'Accepter';
+
+  @override
+  String requestBanner(String name) {
+    return '$name ne fait pas partie de vos contacts. Tant que vous n’acceptez pas ou ne répondez pas, cette personne ne sait pas que le message est arrivé ni que vous l’avez lu.';
+  }
+
+  @override
+  String requestAccepted(String name) {
+    return '$name fait maintenant partie de vos contacts.';
+  }
+
+  @override
   String get chatsMarkUnread => 'Marquer comme non lu';
 
   @override

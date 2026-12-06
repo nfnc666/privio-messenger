@@ -112,6 +112,51 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
   }
 }
 
+/// Shows [child] while [visible], opening and closing the room it takes.
+///
+/// For something that belongs to a row or a screen only for a while — the
+/// buttons under a contact request, a banner above the composer. It grows in
+/// from nothing and closes up again, so what is below it slides rather than
+/// jumps. With motion reduced nothing grows or slides: it fades, and the
+/// layout changes at once.
+class Reveal extends StatelessWidget {
+  const Reveal({required this.visible, required this.child, super.key});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = PrivioMotion.reduced(context);
+    return AnimatedSwitcher(
+      duration: still ? PrivioMotion.quick : PrivioMotion.standard,
+      switchInCurve: PrivioMotion.enter,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: still
+            ? child
+            : SizeTransition(
+                sizeFactor: animation,
+                alignment: Alignment.topCenter,
+                child: child,
+              ),
+      ),
+      // One above the other rather than stacked, so the room taken is the
+      // sum of what is leaving and what is arriving — which is what makes
+      // the space close smoothly.
+      layoutBuilder: (current, previous) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [...previous, if (current != null) current],
+      ),
+      child: visible
+          ? KeyedSubtree(key: const ValueKey(true), child: child)
+          : const SizedBox.shrink(key: ValueKey(false)),
+    );
+  }
+}
+
 /// Which rows of a list have come in already.
 ///
 /// Rows that the list did not hold before arrive together, a beat apart from

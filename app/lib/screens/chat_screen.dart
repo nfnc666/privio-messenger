@@ -30,6 +30,7 @@ import 'safety_number_screen.dart';
 import 'saved_info_screen.dart';
 import 'sticker_pack_screen.dart';
 import 'stickers_screen.dart';
+import '../widgets/block_dialog.dart';
 import '../widgets/disappearing_timer_sheet.dart';
 import '../widgets/photo_preview_sheet.dart';
 import '../widgets/privio_back_button.dart';
@@ -1261,26 +1262,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// confirmation says that rather than promising them a notice.
   Future<void> _confirmBlock(AppState state) async {
     final text = AppText.of(context);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: PrivioColors.surface,
-        title: Text(text.chatBlockTitle(widget.title)),
-        content: Text(text.chatBlockBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(text.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: PrivioColors.danger),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(text.chatBlock),
-          ),
-        ],
-      ),
-    );
-    if (!(yes ?? false) || !mounted) return;
+    if (!await confirmBlock(context, widget.title) || !mounted) return;
 
     final blocked = await state.conversations.block(widget.accountId);
     if (!mounted) return;
@@ -1292,6 +1274,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ),
     );
     if (blocked) Navigator.of(context).pop();
+  }
+
+  /// Accepts a contact request: its sender joins the contacts, and from then
+  /// on this is an ordinary chat.
+  Future<void> _acceptRequest(AppState state) async {
+    final text = AppText.of(context);
+    final accepted = await state.conversations.acceptRequest(widget.accountId);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          accepted
+              ? text.requestAccepted(widget.title)
+              : state.conversations.failure?.words(text) ?? text.contactsCouldNotAdd,
+        ),
+      ),
+    );
   }
 
   // --- Voice messages -------------------------------------------------------
@@ -1802,6 +1801,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   name: widget.title,
                   onOpen: () => unawaited(_openSafetyNumber()),
                 ),
+              // Somebody who is not a contact wrote, and nobody has answered.
+              // Says what they have and have not been told, and offers the two
+              // answers there are. Gone the moment either is given, or a reply
+              // is sent — replying is an answer too.
+              Reveal(
+                visible: !widget.isGroup && state.conversations.isRequest(widget.accountId),
+                child: _RequestBanner(
+                  name: widget.title,
+                  onAccept: () => unawaited(_acceptRequest(state)),
+                  onBlock: () => unawaited(_confirmBlock(state)),
+                ),
+              ),
               if (_replyingTo != null)
                 _ReplyBar(
                   message: _replyingTo!,
@@ -2282,6 +2293,67 @@ class _TimerChip extends StatelessWidget {
 /// person who was there yesterday, and this account asked to be stopped at that
 /// point rather than warned past it. The way out is the number, so the banner
 /// is the way to it.
+/// Above the composer of a contact request: what the sender knows so far,
+/// and the two answers.
+class _RequestBanner extends StatelessWidget {
+  const _RequestBanner({required this.name, required this.onAccept, required this.onBlock});
+
+  final String name;
+  final VoidCallback onAccept;
+  final VoidCallback onBlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppText.of(context);
+    return Container(
+      key: const Key('chat-contact-request'),
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: PrivioColors.surface,
+        border: Border(top: BorderSide(color: PrivioColors.border)),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PrivioSpacing.gutter,
+        vertical: PrivioSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.shield_outlined, size: 16, color: context.accents.accent),
+              const SizedBox(width: PrivioSpacing.sm),
+              Expanded(
+                child: Text(
+                  text.requestBanner(name),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: PrivioSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(onPressed: onAccept, child: Text(text.requestAccept)),
+              ),
+              const SizedBox(width: PrivioSpacing.sm),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onBlock,
+                  style: OutlinedButton.styleFrom(foregroundColor: PrivioColors.danger),
+                  child: Text(text.chatBlock),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HeldBanner extends StatelessWidget {
   const _HeldBanner({required this.name, required this.onOpen});
 

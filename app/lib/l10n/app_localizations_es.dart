@@ -1579,6 +1579,25 @@ class AppTextEs extends AppText {
   String get chatsPinNote => 'Solo en este dispositivo. No se envía nada.';
 
   @override
+  String get chatsSectionRequests => 'Solicitudes';
+
+  @override
+  String get chatsSectionPinned => 'Fijados';
+
+  @override
+  String get requestAccept => 'Aceptar';
+
+  @override
+  String requestBanner(String name) {
+    return '$name no está en tus contactos. Hasta que aceptes o respondas, no sabrá que el mensaje llegó ni que lo leíste.';
+  }
+
+  @override
+  String requestAccepted(String name) {
+    return '$name ya está en tus contactos.';
+  }
+
+  @override
   String get chatsMarkUnread => 'Marcar como no leído';
 
   @override

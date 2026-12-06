@@ -7,11 +7,13 @@ import '../core/message_search.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/channel_text.dart';
 import '../l10n/chat_text.dart';
+import '../l10n/failure_text.dart';
 import '../models/models.dart';
 import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/appear.dart';
 import '../widgets/avatar.dart';
+import '../widgets/block_dialog.dart';
 import '../widgets/chat_list_row.dart';
 import '../widgets/private_code_dialog.dart';
 import '../widgets/search_field.dart';
@@ -215,6 +217,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }).toList();
   }
 
+  /// What a row or a heading is known by, so each arrives once.
+  static Object _idOf(Object item) => item is ChatSummary ? item.id : 'heading:$item';
+
   /// Whether the list holds nothing but the personal area.
   ///
   /// Which is what an account with no conversations now looks like, since
@@ -222,9 +227,62 @@ class _ChatsScreenState extends State<ChatsScreen> {
   static bool _onlySaved(List<ChatSummary> chats) =>
       chats.length == 1 && chats.single.isSaved;
 
+  /// The list as it is drawn when nothing narrows it: headings (a `String`)
+  /// and rows (a [ChatSummary]), in order.
+  ///
+  /// Requests come first, under their own heading, because they are the rows
+  /// waiting for an answer; everything else follows under "Chats". With no
+  /// request there is nothing to tell apart, and no heading — a caption over
+  /// a list with one part is a caption about nothing.
+  static List<Object> _sectioned(AppText text, List<ChatSummary> chats) {
+    final requests = [for (final chat in chats) if (chat.isRequest) chat];
+    if (requests.isEmpty) return chats;
+    final saved = [for (final chat in chats) if (chat.isSaved) chat];
+    final rest = [
+      for (final chat in chats)
+        if (!chat.isRequest && !chat.isSaved) chat,
+    ];
+    return [
+      ...saved,
+      text.chatsSectionRequests,
+      ...requests,
+      if (rest.isNotEmpty) text.navChats,
+      ...rest,
+    ];
+  }
+
+  /// Adds the sender of a request to the contacts, and says how it went.
+  Future<void> _acceptRequest(BuildContext context, AppState state, ChatSummary chat) async {
+    final text = AppText.of(context);
+    final accepted = await state.conversations.acceptRequest(chat.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          accepted
+              ? text.requestAccepted(chat.title)
+              : state.conversations.failure?.words(text) ?? text.contactsCouldNotAdd,
+        ),
+      ),
+    );
+  }
+
+  /// Blocks the sender of a request, after asking. The chat goes with them.
+  Future<void> _blockRequest(BuildContext context, AppState state, ChatSummary chat) async {
+    final text = AppText.of(context);
+    if (!await confirmBlock(context, chat.title) || !context.mounted) return;
+    final blocked = await state.conversations.block(chat.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(blocked ? text.chatBlocked(chat.title) : text.chatCouldNotBlock)),
+    );
+  }
+
   Widget _row(BuildContext context, AppState state, ChatSummary chat) => ChatListRow(
         chat: chat,
         onLongPress: () => unawaited(_chatActions(context, state, chat)),
+        onAccept: () => unawaited(_acceptRequest(context, state, chat)),
+        onBlock: () => unawaited(_blockRequest(context, state, chat)),
         onTap: () {
           state.conversations.markRead(chat.id);
           Navigator.of(context).push(
@@ -373,7 +431,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
       listenable: state.conversations,
       builder: (context, _) {
         final chats = _visible(AppText.of(context), state.conversations.chats);
-        _entrances.see(chats.map((chat) => chat.id));
+        // Headings only over the whole list. Under "Unread" or "Groups" the
+        // question is which chats match, and the answer is one plain list.
+        final List<Object> items = _filter == 0 ? _sectioned(text, chats) : chats;
+        _entrances.see(items.map(_idOf));
 
         return Scaffold(
           appBar: AppBar(
@@ -467,11 +528,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               // than instead of it — losing the way to add a
                               // first contact would be a steep price for a
                               // notebook nobody has written in yet.
-                              itemCount: chats.length + (_onlySaved(chats) ? 1 : 0),
-                              itemBuilder: (context, index) => index < chats.length
+                              itemCount: items.length + (_onlySaved(chats) ? 1 : 0),
+                              itemBuilder: (context, index) => index < items.length
                                   ? _entrances.wrap(
-                                      id: chats[index].id,
-                                      child: _row(context, state, chats[index]),
+                                      id: _idOf(items[index]),
+                                      child: switch (items[index]) {
+                                        final ChatSummary chat => _row(context, state, chat),
+                                        final heading => _SectionHeader('$heading'),
+                                      },
                                     )
                                   : const Padding(
                                       padding: EdgeInsets.only(top: PrivioSpacing.xxxl),

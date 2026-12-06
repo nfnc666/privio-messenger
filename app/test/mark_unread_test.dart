@@ -130,7 +130,9 @@ void main() {
 
   group('the controller', () {
     test('marking unread and back sends nothing at all', () async {
-      final store = readChatWithBob();
+      // A chat this account has written in: with a stranger nothing would be
+      // sent either way, and "nothing was sent" would prove nothing.
+      final store = readChatWithBob()..append('account-bob', text('m1', isMine: true));
       final (services, messaging) = await buildServices(store);
       final controller = ConversationController(services)..accountId = 'account-alice';
       addTearDown(controller.stop);

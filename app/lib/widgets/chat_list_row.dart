@@ -6,19 +6,44 @@ import '../l10n/chat_text.dart';
 import '../theme/accent.dart';
 import '../theme/motion.dart';
 import '../theme/privio_colors.dart';
+import 'appear.dart';
 import 'avatar.dart';
 import 'trust_badge.dart';
 
 /// A row in the Chats list: avatar, name, preview, timestamp, unread pill.
 class ChatListRow extends StatelessWidget {
-  const ChatListRow({required this.chat, super.key, this.onTap, this.onLongPress});
+  const ChatListRow({
+    required this.chat,
+    super.key,
+    this.onTap,
+    this.onLongPress,
+    this.onAccept,
+    this.onBlock,
+  });
 
   final ChatSummary chat;
   final VoidCallback? onTap;
 
+  /// Answers a contact request from the row itself. Shown only while
+  /// [ChatSummary.isRequest] holds and both are given: somebody who did not
+  /// ask to hear from this person should not have to open the chat to say so.
+  final VoidCallback? onAccept;
+  final VoidCallback? onBlock;
+
   /// Opens what can be done to the conversation itself, as opposed to opening
   /// it. Null where a row is only ever a way in — search results, for one.
   final VoidCallback? onLongPress;
+
+  /// The two answers to a request: small enough to sit under a preview line,
+  /// tall enough for a thumb.
+  static const ButtonStyle _requestButton = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(0, 36)),
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: PrivioSpacing.lg),
+    ),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+  );
 
   static const Map<MessageKind, IconData> _previewIcons = {
     MessageKind.voice: Icons.mic_rounded,
@@ -127,6 +152,30 @@ class ChatListRow extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  Reveal(
+                    visible: chat.isRequest && onAccept != null && onBlock != null,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: PrivioSpacing.sm),
+                      child: Row(
+                        children: [
+                          FilledButton(
+                            onPressed: onAccept,
+                            style: _requestButton,
+                            child: Text(text.requestAccept),
+                          ),
+                          const SizedBox(width: PrivioSpacing.sm),
+                          TextButton(
+                            onPressed: onBlock,
+                            style: _requestButton.copyWith(
+                              foregroundColor:
+                                  const WidgetStatePropertyAll(PrivioColors.danger),
+                            ),
+                            child: Text(text.chatBlock),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -691,6 +691,25 @@
   "chatsPin": "Pin to top",
   "chatsUnpin": "Unpin",
   "chatsPinNote": "Only on this device. Nothing is sent.",
+  "chatsSectionRequests": "Requests",
+  "chatsSectionPinned": "Pinned",
+  "requestAccept": "Accept",
+  "requestBanner": "{name} is not in your contacts. Until you accept or reply, they are not told that this arrived or that you read it.",
+  "@requestBanner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAccepted": "{name} is now in your contacts.",
+  "@requestAccepted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chatsMarkUnread": "Mark as unread",
   "chatsMarkRead": "Mark as read",
   "chatsMarkNote": "Only on this device. Nothing is sent.",

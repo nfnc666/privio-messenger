@@ -164,6 +164,9 @@ Where it is used:
   90 ms after the last. Under a second in all.
 - **Tabs** fade up from the black behind them as they rise into place, and the
   chosen tab's icon pops.
+- **Things that are there for a while** — the two answers under a contact
+  request, the banner above a request's composer — open the room they take and
+  close it again (`Reveal`), so what is below slides rather than jumps.
 - Page transitions are the platform's own.
 
 **Reduce motion.** When the device asks for less motion ("Reduce motion" on

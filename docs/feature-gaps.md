@@ -16,6 +16,7 @@ a random ID, no address-book upload, no plaintext exception for bots.
 | Hide a chat behind its own PIN / biometrics | **done on this branch** with a code (was: whole-app lock only); no biometrics | per-conversation flag in the encrypted archive, see below |
 | Trust level visible in the chat and contact lists | **done on this branch** (was: chat header only) | small mark in list rows derived from the existing `VerificationState`, see below |
 | Mark a chat as unread | **done on this branch** | local flag, never sent, see below |
+| Message requests from people who are not contacts | **done on this branch** (was: a stranger's chat looked like any other, and was sent receipts) | decided on the device from the contact list; no server change, see below |
 | Group calls | 1:1 calls only | needs an SFU and end-to-end media keys; separate design document first |
 
 ## Editing a message
@@ -66,6 +67,31 @@ a random ID, no address-book upload, no plaintext exception for bots.
   (`widgets/new_poll_dialog.dart`); only its note differs.
 - **Tests:** `app/test/chat_poll_test.dart`, including group polls. Every rule
   above was broken on purpose once and the matching test went red.
+
+## Contact requests
+
+- **What one is:** a one-to-one chat in which somebody who is not in this
+  account's contacts wrote and this account has not written back. Anybody who
+  knows a username can write to it, so the message is not refused; it waits.
+- **What the sender is told while it waits: nothing.** No "delivered", no
+  "read", no "typing". The receipts are withheld whenever this device does not
+  *know* the sender to be a contact — which includes the moment before the
+  contact list has been read — because a receipt that waits costs a tick
+  arriving late and one sent to a stranger cannot be taken back. What was read
+  while it was a request is not confirmed afterwards either.
+- **Where it shows:** under its own heading, "Requests", at the top of the chat
+  list, with *Accept* and *Block* on the row; and as a banner above the
+  composer in the chat, which says in words what the sender has not been told.
+  A chat is only *labelled* a request once the contact list has been read, so a
+  phone that started offline does not relabel every chat it holds.
+- **The answers:** *Accept* adds the sender to the contacts. *Block* asks
+  first, in the same words as the chat's menu, then blocks and removes the
+  chat. Writing back is an answer too: the chat is ordinary from then on.
+- **Server:** unchanged, and told nothing new. Whether a chat is a request is
+  worked out from the contact list this device already has and the messages
+  it already holds.
+- **Tests:** `app/test/contact_requests_test.dart`. Every rule above was broken
+  on purpose once and the matching test went red.
 
 ## Marking a chat unread
 

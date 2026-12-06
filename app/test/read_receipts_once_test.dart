@@ -79,7 +79,9 @@ void main() {
 
   group('the controller', () {
     test('opening a chat twice confirms each message once', () async {
-      final store = storeWith([text('t1'), text('t2')]);
+      // A chat this account has written in. One it has not is a request, and
+      // a request is told nothing — see `contact_requests_test.dart`.
+      final store = storeWith([text('m0', isMine: true), text('t1'), text('t2')]);
       final (services, messaging) = await buildServices(store);
       final controller = ConversationController(services)..accountId = 'account-alice';
       addTearDown(controller.stop);
@@ -101,7 +103,7 @@ void main() {
     test('what was read with receipts off is not confirmed once they are on', () async {
       // Turning receipts on says something about the future. Sending receipts
       // for what was read while they were off would say it about the past.
-      final store = storeWith([text('t1')]);
+      final store = storeWith([text('m0', isMine: true), text('t1')]);
       final (services, messaging) = await buildServices(store);
       final controller = ConversationController(services)..accountId = 'account-alice';
       addTearDown(controller.stop);

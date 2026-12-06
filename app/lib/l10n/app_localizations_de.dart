@@ -1578,6 +1578,25 @@ class AppTextDe extends AppText {
   String get chatsPinNote => 'Nur auf diesem Gerät. Es wird nichts gesendet.';
 
   @override
+  String get chatsSectionRequests => 'Anfragen';
+
+  @override
+  String get chatsSectionPinned => 'Angeheftet';
+
+  @override
+  String get requestAccept => 'Annehmen';
+
+  @override
+  String requestBanner(String name) {
+    return '$name ist nicht in deinen Kontakten. Solange du nicht annimmst oder antwortest, erfährt die Person nicht, dass die Nachricht angekommen ist oder gelesen wurde.';
+  }
+
+  @override
+  String requestAccepted(String name) {
+    return '$name ist jetzt in deinen Kontakten.';
+  }
+
+  @override
   String get chatsMarkUnread => 'Als ungelesen markieren';
 
   @override

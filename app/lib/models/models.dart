@@ -778,10 +778,15 @@ class ChatSummary {
     this.avatarSeed = 0,
     this.avatarBytes,
     this.isSaved = false,
+    this.isRequest = false,
   });
 
   final String id;
   final String title;
+
+  /// Somebody not in the contacts wrote, and nobody has answered. The row
+  /// offers to accept or block. See `ConversationController.isRequest`.
+  final bool isRequest;
 
   /// Whether this row is the account's own Saved area.
   ///

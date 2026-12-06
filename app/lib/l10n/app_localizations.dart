@@ -2689,6 +2689,36 @@ abstract class AppText {
   /// **'Only on this device. Nothing is sent.'**
   String get chatsPinNote;
 
+  /// No description provided for @chatsSectionRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get chatsSectionRequests;
+
+  /// No description provided for @chatsSectionPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatsSectionPinned;
+
+  /// No description provided for @requestAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get requestAccept;
+
+  /// No description provided for @requestBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not in your contacts. Until you accept or reply, they are not told that this arrived or that you read it.'**
+  String requestBanner(String name);
+
+  /// No description provided for @requestAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now in your contacts.'**
+  String requestAccepted(String name);
+
   /// No description provided for @chatsMarkUnread.
   ///
   /// In en, this message translates to:

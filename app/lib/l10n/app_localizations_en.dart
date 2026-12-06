@@ -1570,6 +1570,25 @@ class AppTextEn extends AppText {
   String get chatsPinNote => 'Only on this device. Nothing is sent.';
 
   @override
+  String get chatsSectionRequests => 'Requests';
+
+  @override
+  String get chatsSectionPinned => 'Pinned';
+
+  @override
+  String get requestAccept => 'Accept';
+
+  @override
+  String requestBanner(String name) {
+    return '$name is not in your contacts. Until you accept or reply, they are not told that this arrived or that you read it.';
+  }
+
+  @override
+  String requestAccepted(String name) {
+    return '$name is now in your contacts.';
+  }
+
+  @override
   String get chatsMarkUnread => 'Mark as unread';
 
   @override

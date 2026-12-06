@@ -99,6 +99,13 @@ class ConversationController extends ChangeNotifier {
   bool _draining = false;
 
   List<Contact> _contacts = const [];
+
+  /// Whether the contact list has been read from the server at least once.
+  ///
+  /// Until it has, nobody is a stranger: a chat is only called a request when
+  /// this device knows who the contacts are. Otherwise every chat would turn
+  /// into one on a phone that started without a connection.
+  bool _contactsKnown = false;
   Failure? _failure;
 
   /// Devices whose identity key stopped matching what was pinned, by account.
@@ -399,6 +406,7 @@ class ConversationController extends ChangeNotifier {
       trust: trustMarkOf(conversation.id),
       previewKind: last?.kind ?? MessageKind.text,
       avatarSeed: conversation.id.hashCode.abs(),
+      isRequest: isRequest(conversation.id),
     );
   }
 
@@ -675,6 +683,49 @@ class ConversationController extends ChangeNotifier {
   bool isSaved(String conversationId) =>
       accountId != null && conversationId == accountId;
 
+  /// Whether [conversationId] is a contact request: somebody who is not in
+  /// this account's contacts wrote, and this account has not answered.
+  ///
+  /// Anybody who knows a username can write to it — that is what a username
+  /// is for — so a first message from a stranger is not refused. It waits as a
+  /// request instead, and while it waits this device tells them nothing: no
+  /// "delivered", no "read", no "typing". A stranger learns that the account
+  /// is there and reading only once its owner accepts or answers.
+  ///
+  /// Decided here, on this device, from the contact list and the chat itself.
+  /// The server is not asked and is told nothing new.
+  ///
+  /// Only once the contact list has been read: before that this device cannot
+  /// tell a stranger from a contact, and calling every chat a request on a
+  /// phone that started without a connection would be wrong on screen. What
+  /// is *sent* is stricter — see [_withholdsSignals].
+  bool isRequest(String conversationId) =>
+      _contactsKnown && _withholdsSignals(conversationId);
+
+  /// Whether receipts and typing notices are kept from the other side of
+  /// [conversationId]: a one-to-one chat this account has never written in,
+  /// with somebody this device does not know to be a contact.
+  ///
+  /// "Does not know to be" on purpose. Until the contact list has been read,
+  /// nobody is known to be one, and a receipt that waits a moment costs a
+  /// tick arriving late; one that goes to a stranger cannot be taken back.
+  bool _withholdsSignals(String conversationId) {
+    if (isSaved(conversationId)) return false;
+    final conversation = _services.store.conversationWith(conversationId);
+    final other = conversation?.user?.accountId;
+    if (conversation == null || conversation.isGroup || other == null) return false;
+    if (_contacts.any((contact) => contact.id == other)) return false;
+    return !conversation.messages.any((message) => message.isMine);
+  }
+
+  /// Accepts a request by adding its sender to the contacts. Returns whether
+  /// that worked; on failure [failure] says why.
+  Future<bool> acceptRequest(String conversationId) async {
+    final username = _services.store.conversationWith(conversationId)?.user?.username;
+    if (username == null) return false;
+    return addContact(username);
+  }
+
   /// Makes sure the Saved conversation exists, so both ways in open the same
   /// one rather than each making its own.
   ///
@@ -834,6 +885,7 @@ class ConversationController extends ChangeNotifier {
           authoritative: true,
         );
       }
+      _contactsKnown = true;
       detached(_loadAvatars());
       // Somebody new in the list has a number too, even if it was never
       // checked.
@@ -2680,6 +2732,8 @@ class ConversationController extends ChangeNotifier {
   /// they stopped.
   void typing(String conversationId) {
     if (!_typingIndicators) return;
+    // Not to a stranger whose request is still open. See [isRequest].
+    if (_withholdsSignals(conversationId)) return;
     final conversation = _services.store.conversationWith(conversationId);
     final username = conversation?.user?.username;
     // 1:1 only for now: a group typing notice needs a fan-out of its own, and
@@ -2704,6 +2758,9 @@ class ConversationController extends ChangeNotifier {
     if (!_readReceipts) return;
     for (final entry in byAuthor.entries) {
       final (senderAccountId, groupId) = entry.key;
+      // Not to a stranger whose request is still open: "delivered" would tell
+      // them the account exists and the phone is on. See [isRequest].
+      if (groupId == null && _withholdsSignals(senderAccountId)) continue;
       final username = _services.store.conversationWith(senderAccountId)?.user?.username;
       if (username == null) continue;
       try {
@@ -4242,6 +4299,8 @@ class ConversationController extends ChangeNotifier {
     notifyListeners();
 
     if (!_readReceipts) return;
+    // Reading a request is not answering it. See [isRequest].
+    if (_withholdsSignals(conversationId)) return;
     for (final entry in unread.entries) {
       if (entry.value.isEmpty) continue;
       final username = _services.store.conversationWith(entry.key)?.user?.username;

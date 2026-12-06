@@ -1583,6 +1583,25 @@ class AppTextIt extends AppText {
       'Solo su questo dispositivo. Non viene inviato nulla.';
 
   @override
+  String get chatsSectionRequests => 'Richieste';
+
+  @override
+  String get chatsSectionPinned => 'Fissate';
+
+  @override
+  String get requestAccept => 'Accetta';
+
+  @override
+  String requestBanner(String name) {
+    return '$name non è tra i tuoi contatti. Finché non accetti o rispondi, non saprà che il messaggio è arrivato né che l’hai letto.';
+  }
+
+  @override
+  String requestAccepted(String name) {
+    return '$name è ora tra i tuoi contatti.';
+  }
+
+  @override
   String get chatsMarkUnread => 'Segna come non letto';
 
   @override

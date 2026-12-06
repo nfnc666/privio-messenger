@@ -275,4 +275,50 @@ void main() {
     expect(find.text('tippt …'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  Widget revealing({required bool visible}) => MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              Reveal(visible: visible, child: const SizedBox(height: 80, child: Text('Antworten'))),
+              const Text('darunter'),
+            ],
+          ),
+        ),
+      );
+
+  testWidgets('what is there for a while opens its room, and closes it again', (tester) async {
+    await tester.pumpWidget(revealing(visible: false));
+    final closed = tester.getTopLeft(find.text('darunter')).dy;
+
+    await tester.pumpWidget(revealing(visible: true));
+    await tester.pump(PrivioMotion.standard ~/ 3);
+    final opening = tester.getTopLeft(find.text('darunter')).dy;
+    expect(opening, inExclusiveRange(closed, closed + 80), reason: 'it jumped open');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('darunter')).dy, closed + 80);
+
+    await tester.pumpWidget(revealing(visible: false));
+    await tester.pump(PrivioMotion.standard ~/ 3);
+    expect(tester.getTopLeft(find.text('darunter')).dy, inExclusiveRange(closed, closed + 80),
+        reason: 'it jumped shut');
+    await tester.pumpAndSettle();
+    expect(find.text('Antworten'), findsNothing);
+    expect(tester.getTopLeft(find.text('darunter')).dy, closed);
+  });
+
+  testWidgets('with "Reduce motion" on it fades, and nothing slides', (tester) async {
+    _reduceMotion(tester);
+    await tester.pumpWidget(revealing(visible: false));
+    final closed = tester.getTopLeft(find.text('darunter')).dy;
+
+    await tester.pumpWidget(revealing(visible: true));
+    await tester.pump(PrivioMotion.quick ~/ 3);
+    expect(tester.getTopLeft(find.text('darunter')).dy, closed + 80,
+        reason: 'the room opened in steps, which is movement');
+    expect(find.descendant(of: find.byType(Reveal), matching: find.byType(SizeTransition)),
+        findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Antworten'), findsOneWidget);
+  });
 }
