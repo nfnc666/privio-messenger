@@ -5446,4 +5446,33 @@ class AppTextIt extends AppText {
   @override
   String get noticeTimerCapped =>
       'I messaggi a tempo sono stati impostati su 24 ore, il massimo di questa app.';
+
+  @override
+  String get selfDestructTitle => 'Elimina l\'account dopo 5 codici errati';
+
+  @override
+  String get selfDestructBody =>
+      'Cinque codici errati di fila su questo blocco distruggono l\'account: ogni messaggio, contatto, chiave e backup, su questo dispositivo e sul server. Non si torna indietro e nulla chiede conferma. Un codice corretto azzera il conteggio.';
+
+  @override
+  String get selfDestructNotWithDisguise =>
+      'Non disponibile con il camuffamento da calcolatrice: lì ogni calcolo lungo quanto il codice conterebbe come codice errato.';
+
+  @override
+  String get selfDestructPasswordTitle => 'La password del tuo account';
+
+  @override
+  String get selfDestructPasswordBody =>
+      'Per attivarlo o disattivarlo serve la password dell\'account, così nessuno con il tuo telefono sbloccato può farlo al posto tuo.';
+
+  @override
+  String pinAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ancora $count codici errati e l\'account viene eliminato.',
+      one: 'Ancora 1 codice errato e l\'account viene eliminato.',
+    );
+    return '$_temp0';
+  }
 }

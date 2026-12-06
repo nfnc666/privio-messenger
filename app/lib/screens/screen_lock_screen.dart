@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/failure_text.dart';
 import '../l10n/passcode_text.dart';
 import '../core/passcode.dart';
 import '../theme/accent.dart';
@@ -80,6 +81,60 @@ class _ScreenLockScreenState extends State<ScreenLockScreen> {
     );
   }
 
+  /// Turns self-destruction on or off. Either way it asks for the account
+  /// password first — the server checks it — and says what went wrong.
+  Future<void> _toggleSelfDestruct(AppState state, bool armed) async {
+    final text = AppText.of(context);
+    final field = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: PrivioColors.surface,
+        title: Text(text.selfDestructPasswordTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              // Arming is the dangerous direction, so what it does is said
+              // again here, where the decision is made.
+              armed ? text.selfDestructBody : text.selfDestructPasswordBody,
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+            const SizedBox(height: PrivioSpacing.lg),
+            TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const Key('self-destruct-password'),
+              controller: field,
+              obscureText: true,
+              autofocus: true,
+              decoration: InputDecoration(hintText: text.authPasswordHint),
+              onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(text.commonCancel),
+          ),
+          FilledButton(
+            style: armed ? FilledButton.styleFrom(backgroundColor: PrivioColors.danger) : null,
+            onPressed: () => Navigator.of(dialogContext).pop(field.text),
+            child: Text(text.commonContinue),
+          ),
+        ],
+      ),
+    );
+    field.dispose();
+    if (password == null || password.isEmpty || !mounted) return;
+    final failure = await state.setSelfDestruct(armed: armed, password: password);
+    if (!mounted || failure == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(failure.words(text))),
+    );
+  }
+
   Future<void> _remove(AppState state) async {
     final text = AppText.of(context);
     final yes = await showDialog<bool>(
@@ -153,6 +208,27 @@ class _ScreenLockScreenState extends State<ScreenLockScreen> {
                 child: Text(text.lockTurnOffRow),
               ),
               const SizedBox(height: PrivioSpacing.xl),
+              const Divider(height: 1, color: PrivioColors.border),
+              // Off unless somebody turns it on, and said in full beside the
+              // switch: it is the one setting here that can cost an account.
+              SwitchListTile(
+                key: const Key('self-destruct'),
+                contentPadding: EdgeInsets.zero,
+                value: state.selfDestructArmed,
+                onChanged: state.selfDestructAvailable || state.selfDestructArmed
+                    ? (armed) => _toggleSelfDestruct(state, armed)
+                    : null,
+                title: Text(text.selfDestructTitle),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: PrivioSpacing.xs),
+                  child: Text(
+                    state.selfDestructAvailable || state.selfDestructArmed
+                        ? text.selfDestructBody
+                        : text.selfDestructNotWithDisguise,
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+              ),
               const Divider(height: 1, color: PrivioColors.border),
               const SizedBox(height: PrivioSpacing.xl),
             ],

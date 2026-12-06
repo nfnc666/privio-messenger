@@ -1,0 +1,15 @@
+-- The credential a device presents when it destroys its own account after too
+-- many wrong codes at its lock screen.
+--
+-- That happens on a locked phone in somebody else's hands: there is no
+-- password being typed and, unlike the duress wipe, no code either — the
+-- whole point is that nobody typed the right thing. So the device holds a
+-- random secret of its own for the purpose, made when the account turned the
+-- protection on, and the server holds this: its Argon2id digest, never the
+-- secret. NULL for every account that has not turned it on, which is the
+-- default.
+--
+-- A digest of 32 random bytes says nothing about anybody. It is here, rather
+-- than the session alone being enough to wipe, so that a stolen session token
+-- cannot destroy an account that never asked to be destroyable.
+ALTER TABLE accounts ADD COLUMN self_destruct_hash text;

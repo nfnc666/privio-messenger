@@ -83,6 +83,24 @@ class _PinScreenState extends State<PinScreen> {
               length == null ? text.pinEnterPassphrase : text.pinEnterPasscode,
               style: theme.textTheme.titleLarge,
             ),
+            // Said from the first wrong code on, where self-destruction is
+            // armed. It tells whoever is guessing that guessing ends badly,
+            // and it tells the owner the same thing before a fifth typo.
+            if (PrivioScope.of(context).unlocksLeft case final left?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PrivioSpacing.xxxl,
+                  PrivioSpacing.md,
+                  PrivioSpacing.xxxl,
+                  0,
+                ),
+                child: Text(
+                  text.pinAttemptsLeft(left),
+                  key: const Key('pin-attempts-left'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: PrivioColors.danger),
+                ),
+              ),
             const SizedBox(height: PrivioSpacing.xxl),
             if (length == null)
               Padding(

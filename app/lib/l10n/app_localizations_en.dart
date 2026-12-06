@@ -5390,4 +5390,33 @@ class AppTextEn extends AppText {
   @override
   String get noticeTimerCapped =>
       'Disappearing messages were set to 24 hours, the longest this app allows.';
+
+  @override
+  String get selfDestructTitle => 'Delete the account after 5 wrong codes';
+
+  @override
+  String get selfDestructBody =>
+      'Five wrong codes in a row at this lock screen destroy the account: every message, contact, key and backup, on this device and on the server. There is no way back and nothing asks first. A right code starts the count again.';
+
+  @override
+  String get selfDestructNotWithDisguise =>
+      'Not available with the calculator disguise: there, every sum as long as the code would count as a wrong code.';
+
+  @override
+  String get selfDestructPasswordTitle => 'Your account password';
+
+  @override
+  String get selfDestructPasswordBody =>
+      'Turning this on or off takes the account password, so nobody holding your unlocked phone can do it for you.';
+
+  @override
+  String pinAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more wrong codes delete the account.',
+      one: '1 more wrong code deletes the account.',
+    );
+    return '$_temp0';
+  }
 }

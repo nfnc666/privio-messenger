@@ -146,6 +146,22 @@ abstract interface class SecureStore {
   Future<void> setDuressCode(String? code);
   Future<bool> verifyDuressCode(String code);
 
+  /// What this device presents to the server to destroy the account after too
+  /// many wrong codes at the lock screen: 32 random bytes it made itself when
+  /// the protection was turned on. Null whenever it is off.
+  ///
+  /// With the keys and not behind the passcode, because the moment it is
+  /// needed is the moment the passcode has just been got wrong.
+  Future<String?> readSelfDestructSecret();
+  Future<void> writeSelfDestructSecret(String? secret);
+
+  /// How many wrong codes in a row the lock screen has been given.
+  ///
+  /// Written down rather than counted in memory: a count that closing the app
+  /// resets is a count anybody can reset.
+  Future<int> readFailedUnlocks();
+  Future<void> writeFailedUnlocks(int count);
+
   /// The code that shows this account's private chats, kept as an Argon2id
   /// hash like the duress code and never as itself. Per account, because the
   /// chats it hides are. Null removes it.
@@ -478,6 +494,25 @@ class KeystoreSecureStore implements SecureStore {
   Future<bool> verifyDuressCode(String code) async =>
       PasscodeVault.matches(code: code, stored: await _read(_duressKey));
 
+  static const _selfDestructKey = 'privio.selfDestruct';
+  static const _failedUnlocksKey = 'privio.failedUnlocks';
+
+  @override
+  Future<String?> readSelfDestructSecret() => _read(_selfDestructKey);
+
+  @override
+  Future<void> writeSelfDestructSecret(String? secret) => secret == null
+      ? _storage.delete(key: _selfDestructKey, iOptions: _iosOptions, aOptions: _androidOptions)
+      : _write(_selfDestructKey, secret);
+
+  @override
+  Future<int> readFailedUnlocks() async => int.tryParse(await _read(_failedUnlocksKey) ?? '') ?? 0;
+
+  @override
+  Future<void> writeFailedUnlocks(int count) => count == 0
+      ? _storage.delete(key: _failedUnlocksKey, iOptions: _iosOptions, aOptions: _androidOptions)
+      : _write(_failedUnlocksKey, '$count');
+
   static String _privateChatsKey(String accountId) => 'privio.privateChats.$accountId';
 
   @override
@@ -777,6 +812,20 @@ class InMemorySecureStore implements SecureStore {
   @override
   Future<bool> verifyDuressCode(String code) async =>
       PasscodeVault.matches(code: code, stored: _entries['duress']);
+
+  @override
+  Future<String?> readSelfDestructSecret() async => _entries['selfDestruct'];
+
+  @override
+  Future<void> writeSelfDestructSecret(String? secret) async =>
+      secret == null ? _entries.remove('selfDestruct') : _entries['selfDestruct'] = secret;
+
+  @override
+  Future<int> readFailedUnlocks() async => int.tryParse(_entries['failedUnlocks'] ?? '') ?? 0;
+
+  @override
+  Future<void> writeFailedUnlocks(int count) async =>
+      count == 0 ? _entries.remove('failedUnlocks') : _entries['failedUnlocks'] = '$count';
 
   @override
   Future<void> setPrivateChatsCode(String accountId, String? code) async {

@@ -5427,4 +5427,33 @@ class AppTextEs extends AppText {
   @override
   String get noticeTimerCapped =>
       'Los mensajes temporales se han puesto en 24 horas, el máximo de esta aplicación.';
+
+  @override
+  String get selfDestructTitle => 'Borrar la cuenta tras 5 códigos erróneos';
+
+  @override
+  String get selfDestructBody =>
+      'Cinco códigos erróneos seguidos en este bloqueo destruyen la cuenta: cada mensaje, contacto, clave y copia de seguridad, en este dispositivo y en el servidor. No hay vuelta atrás ni se pregunta antes. Un código correcto reinicia la cuenta.';
+
+  @override
+  String get selfDestructNotWithDisguise =>
+      'No disponible con el camuflaje de calculadora: allí cada operación tan larga como el código contaría como un código erróneo.';
+
+  @override
+  String get selfDestructPasswordTitle => 'La contraseña de tu cuenta';
+
+  @override
+  String get selfDestructPasswordBody =>
+      'Activar o desactivar esto requiere la contraseña de la cuenta, para que nadie con tu teléfono desbloqueado pueda hacerlo por ti.';
+
+  @override
+  String pinAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count códigos erróneos más borran la cuenta.',
+      one: '1 código erróneo más borra la cuenta.',
+    );
+    return '$_temp0';
+  }
 }

@@ -1575,5 +1575,11 @@
   "disappearingResetToDefault": "Allgemeine Einstellung verwenden",
   "disappearingResetAll": "Alle auf die allgemeine Einstellung zurücksetzen",
   "disappearingCappedNotice": "Ein Timer über 24 Stunden wurde auf 24 Stunden verkürzt. Bereits gesendete Nachrichten behalten ihre ursprüngliche Zeit.",
-  "noticeTimerCapped": "Selbstlöschende Nachrichten wurden auf 24 Stunden gesetzt, das Maximum dieser App."
+  "noticeTimerCapped": "Selbstlöschende Nachrichten wurden auf 24 Stunden gesetzt, das Maximum dieser App.",
+  "selfDestructTitle": "Konto nach 5 falschen Codes löschen",
+  "selfDestructBody": "Fünf falsche Codes in Folge an dieser Sperre zerstören das Konto: jede Nachricht, jeden Kontakt, jeden Schlüssel und die Sicherung, auf diesem Gerät und auf dem Server. Es gibt kein Zurück und keine Nachfrage. Ein richtiger Code setzt die Zählung zurück.",
+  "selfDestructNotWithDisguise": "Nicht zusammen mit dem Tarnmodus: Dort würde jede Rechnung in der Länge des Codes als falscher Code zählen.",
+  "selfDestructPasswordTitle": "Dein Konto-Passwort",
+  "selfDestructPasswordBody": "Zum Ein- oder Ausschalten braucht es das Konto-Passwort, damit es niemand für dich tun kann, der dein entsperrtes Telefon in der Hand hat.",
+  "pinAttemptsLeft": "{count, plural, =1{Noch 1 falscher Code, dann wird das Konto gelöscht.} other{Noch {count} falsche Codes, dann wird das Konto gelöscht.}}"
 }

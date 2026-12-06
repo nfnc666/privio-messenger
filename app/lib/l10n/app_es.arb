@@ -1575,5 +1575,11 @@
   "disappearingResetToDefault": "Usar la configuración general",
   "disappearingResetAll": "Restablecer todo a la configuración general",
   "disappearingCappedNotice": "Un temporizador de más de 24 horas se ha reducido a 24 horas. Los mensajes ya enviados conservan su tiempo original.",
-  "noticeTimerCapped": "Los mensajes temporales se han puesto en 24 horas, el máximo de esta aplicación."
+  "noticeTimerCapped": "Los mensajes temporales se han puesto en 24 horas, el máximo de esta aplicación.",
+  "selfDestructTitle": "Borrar la cuenta tras 5 códigos erróneos",
+  "selfDestructBody": "Cinco códigos erróneos seguidos en este bloqueo destruyen la cuenta: cada mensaje, contacto, clave y copia de seguridad, en este dispositivo y en el servidor. No hay vuelta atrás ni se pregunta antes. Un código correcto reinicia la cuenta.",
+  "selfDestructNotWithDisguise": "No disponible con el camuflaje de calculadora: allí cada operación tan larga como el código contaría como un código erróneo.",
+  "selfDestructPasswordTitle": "La contraseña de tu cuenta",
+  "selfDestructPasswordBody": "Activar o desactivar esto requiere la contraseña de la cuenta, para que nadie con tu teléfono desbloqueado pueda hacerlo por ti.",
+  "pinAttemptsLeft": "{count, plural, =1{1 código erróneo más borra la cuenta.} other{{count} códigos erróneos más borran la cuenta.}}"
 }

@@ -269,6 +269,16 @@ class PrivioApiClient {
   Future<void> wipeAccount(String duressCode) async =>
       _send('POST', '/v1/accounts/me/wipe', body: {'duressCode': duressCode});
 
+  /// Arms the account's self-destruction with this device's own [secret], or
+  /// disarms it with null. The password is required by the server: this hands
+  /// a device the power to destroy the account without one.
+  Future<void> setSelfDestruct({required String currentPassword, required String? secret}) async =>
+      _send(
+        'PUT',
+        '/v1/accounts/me/self-destruct',
+        body: {'currentPassword': currentPassword, 'secret': secret},
+      );
+
   /// Deletes the account for good. The password is required by the server, so
   /// a stolen session cannot end somebody's account.
   Future<void> deleteAccount(String currentPassword) async =>

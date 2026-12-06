@@ -9180,6 +9180,42 @@ abstract class AppText {
   /// In en, this message translates to:
   /// **'Disappearing messages were set to 24 hours, the longest this app allows.'**
   String get noticeTimerCapped;
+
+  /// No description provided for @selfDestructTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the account after 5 wrong codes'**
+  String get selfDestructTitle;
+
+  /// No description provided for @selfDestructBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Five wrong codes in a row at this lock screen destroy the account: every message, contact, key and backup, on this device and on the server. There is no way back and nothing asks first. A right code starts the count again.'**
+  String get selfDestructBody;
+
+  /// No description provided for @selfDestructNotWithDisguise.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available with the calculator disguise: there, every sum as long as the code would count as a wrong code.'**
+  String get selfDestructNotWithDisguise;
+
+  /// No description provided for @selfDestructPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account password'**
+  String get selfDestructPasswordTitle;
+
+  /// No description provided for @selfDestructPasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this on or off takes the account password, so nobody holding your unlocked phone can do it for you.'**
+  String get selfDestructPasswordBody;
+
+  /// No description provided for @pinAttemptsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more wrong code deletes the account.} other{{count} more wrong codes delete the account.}}'**
+  String pinAttemptsLeft(int count);
 }
 
 class _AppTextDelegate extends LocalizationsDelegate<AppText> {

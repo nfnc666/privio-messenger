@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import '../network/proxy_config.dart';
 import '../network/proxy_controller.dart';
 
@@ -159,6 +160,8 @@ class AppState extends ChangeNotifier {
   double _initProgress = 0;
   String? _sessionToken;
   bool _screenLockSet = false;
+  bool _selfDestructArmed = false;
+  int _failedUnlocks = 0;
   PasscodeKind? _passcodeKind;
   CalculatorSkin? _disguise;
   LauncherCapability _launcher = LauncherCapability.none;
@@ -189,6 +192,24 @@ class AppState extends ChangeNotifier {
   /// Whether this device has a passcode on the app. Read at launch, because the
   /// stage machine needs it anyway.
   bool get screenLockSet => _screenLockSet;
+
+  /// How many wrong codes in a row destroy the account, where that is on.
+  static const int selfDestructLimit = 5;
+
+  /// Whether this account destroys itself after [selfDestructLimit] wrong
+  /// codes at this device's lock screen. Off unless somebody turned it on.
+  bool get selfDestructArmed => _selfDestructArmed;
+
+  /// Whether it can be turned on here at all. It needs a lock to count wrong
+  /// codes at, and it cannot share a phone with the calculator disguise: there
+  /// every sum that happens to be as long as the code is a wrong code, and a
+  /// calculator that deletes an account after five sums is not a protection.
+  bool get selfDestructAvailable => _screenLockSet && _disguise == null;
+
+  /// How many more wrong codes the account survives, or null while that is
+  /// nobody's concern — it is off, or nothing has been got wrong yet.
+  int? get unlocksLeft =>
+      _selfDestructArmed && _failedUnlocks > 0 ? selfDestructLimit - _failedUnlocks : null;
 
   /// What shape it has, so the lock screen knows what to draw before anything
   /// is typed.
@@ -395,6 +416,8 @@ class AppState extends ChangeNotifier {
     _textScale = await _store.readTextScale() ?? 1;
     final hasPasscode = await _store.hasPasscode();
     _screenLockSet = hasPasscode;
+    _selfDestructArmed = hasPasscode && await _store.readSelfDestructSecret() != null;
+    _failedUnlocks = await _store.readFailedUnlocks();
     _passcodeKind = await _store.passcodeKind();
     _disguise = CalculatorSkin.parse(await _store.readDisguise());
     if (!disguiseSupported && _disguise != null) {
@@ -749,6 +772,7 @@ class AppState extends ChangeNotifier {
     await _store.clearPasscode();
     await _store.setDuressCode(null);
     await _store.writeDisguise(null);
+    await _disarmSelfDestructHere();
     _screenLockSet = false;
     _passcodeKind = null;
     _disguise = null;
@@ -772,6 +796,8 @@ class AppState extends ChangeNotifier {
   /// that opens it: a calculator nobody can get past is a locked-out phone.
   Future<void> setDisguise(CalculatorSkin? skin) async {
     if (skin != null && !disguiseAvailable) return;
+    // The two cannot share a phone — see [selfDestructAvailable].
+    if (skin != null) await _disarmSelfDestructHere();
     await _store.writeDisguise(skin?.name);
     _disguise = skin;
     _disguiseError = null;
@@ -871,9 +897,81 @@ class AppState extends ChangeNotifier {
       await _duressWipe(passcode);
       return false;
     }
-    final ok = await _store.verifyPasscode(passcode);
-    if (ok) unlock();
-    return ok;
+
+    final secret = _selfDestructArmed ? await _store.readSelfDestructSecret() : null;
+    if (secret == null) {
+      final ok = await _store.verifyPasscode(passcode);
+      if (ok) unlock();
+      return ok;
+    }
+
+    // Armed. The attempt is written down *before* the code is looked at: if
+    // it were counted afterwards, closing the app between the check and the
+    // write would be a way to guess for ever. A right code takes it back.
+    _failedUnlocks += 1;
+    await _store.writeFailedUnlocks(_failedUnlocks);
+    if (await _store.verifyPasscode(passcode)) {
+      _failedUnlocks = 0;
+      await _store.writeFailedUnlocks(0);
+      unlock();
+      return true;
+    }
+    if (_failedUnlocks >= selfDestructLimit) {
+      // Exactly the wipe the duress code performs, by the same code path:
+      // this device first and unconditionally, then the server, with the
+      // credential this device was given for it. And as quiet — the screen
+      // shows one more wrong code.
+      await _duressWipe(secret);
+      _selfDestructArmed = false;
+      _failedUnlocks = 0;
+      return false;
+    }
+    notifyListeners();
+    return false;
+  }
+
+  /// Turns self-destruction on or off for this account.
+  ///
+  /// Asks for the account password either way, and the server checks it: a
+  /// phone left unlocked on a table must not be something a passer-by can
+  /// arm. Returns what went wrong, or null.
+  Future<Failure?> setSelfDestruct({required bool armed, required String password}) async {
+    final services = _services;
+    if (services == null) return const Failure(FailureKind.unreachableCheckConnection);
+    if (armed && !selfDestructAvailable) return const Failure(FailureKind.unreachableCheckConnection);
+    final secret = armed ? base64Encode(_randomBytes(32)) : null;
+    try {
+      await services.api.setSelfDestruct(currentPassword: password, secret: secret);
+    } on ApiException catch (failure) {
+      return failure.code == 'invalid_credentials'
+          ? const Failure(FailureKind.invalidPassword)
+          : failure.code == 'rate_limited'
+              ? const Failure(FailureKind.tooManyAttempts)
+              : Failure.server(failure.message);
+    } on Object catch (error) {
+      return Failure.reaching(error, FailureKind.unreachableCheckConnection);
+    }
+    await _store.writeSelfDestructSecret(secret);
+    await _store.writeFailedUnlocks(0);
+    _selfDestructArmed = armed;
+    _failedUnlocks = 0;
+    _recordSecurityEvent(SecurityEventKind.screenLockChanged);
+    notifyListeners();
+    return null;
+  }
+
+  /// Forgets this device's credential for it. The server may still hold the
+  /// digest; with nothing left that matches it, it opens nothing.
+  Future<void> _disarmSelfDestructHere() async {
+    await _store.writeSelfDestructSecret(null);
+    await _store.writeFailedUnlocks(0);
+    _selfDestructArmed = false;
+    _failedUnlocks = 0;
+  }
+
+  static Uint8List _randomBytes(int length) {
+    final random = Random.secure();
+    return Uint8List.fromList([for (var i = 0; i < length; i++) random.nextInt(256)]);
   }
 
   /// Destroys everything this device holds, and asks the server to destroy what

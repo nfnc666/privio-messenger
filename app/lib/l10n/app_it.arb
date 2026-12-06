@@ -1575,5 +1575,11 @@
   "disappearingResetToDefault": "Usa l’impostazione generale",
   "disappearingResetAll": "Riporta tutto all’impostazione generale",
   "disappearingCappedNotice": "Un timer superiore a 24 ore è stato ridotto a 24 ore. I messaggi già inviati mantengono il tempo originale.",
-  "noticeTimerCapped": "I messaggi a tempo sono stati impostati su 24 ore, il massimo di questa app."
+  "noticeTimerCapped": "I messaggi a tempo sono stati impostati su 24 ore, il massimo di questa app.",
+  "selfDestructTitle": "Elimina l'account dopo 5 codici errati",
+  "selfDestructBody": "Cinque codici errati di fila su questo blocco distruggono l'account: ogni messaggio, contatto, chiave e backup, su questo dispositivo e sul server. Non si torna indietro e nulla chiede conferma. Un codice corretto azzera il conteggio.",
+  "selfDestructNotWithDisguise": "Non disponibile con il camuffamento da calcolatrice: lì ogni calcolo lungo quanto il codice conterebbe come codice errato.",
+  "selfDestructPasswordTitle": "La password del tuo account",
+  "selfDestructPasswordBody": "Per attivarlo o disattivarlo serve la password dell'account, così nessuno con il tuo telefono sbloccato può farlo al posto tuo.",
+  "pinAttemptsLeft": "{count, plural, =1{Ancora 1 codice errato e l'account viene eliminato.} other{Ancora {count} codici errati e l'account viene eliminato.}}"
 }

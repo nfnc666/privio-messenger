@@ -5439,4 +5439,33 @@ class AppTextFr extends AppText {
   @override
   String get noticeTimerCapped =>
       'Les messages éphémères ont été réglés sur 24 heures, le maximum de cette application.';
+
+  @override
+  String get selfDestructTitle => 'Supprimer le compte après 5 codes erronés';
+
+  @override
+  String get selfDestructBody =>
+      'Cinq codes erronés de suite sur cet écran de verrouillage détruisent le compte : chaque message, contact, clé et sauvegarde, sur cet appareil et sur le serveur. Aucun retour possible, aucune confirmation. Un code correct remet le compteur à zéro.';
+
+  @override
+  String get selfDestructNotWithDisguise =>
+      'Indisponible avec le camouflage calculatrice : chaque calcul de la longueur du code y compterait comme un code erroné.';
+
+  @override
+  String get selfDestructPasswordTitle => 'Le mot de passe de ton compte';
+
+  @override
+  String get selfDestructPasswordBody =>
+      'Activer ou désactiver ceci demande le mot de passe du compte, pour que personne tenant ton téléphone déverrouillé ne puisse le faire à ta place.';
+
+  @override
+  String pinAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Encore $count codes erronés et le compte est supprimé.',
+      one: 'Encore 1 code erroné et le compte est supprimé.',
+    );
+    return '$_temp0';
+  }
 }

@@ -10,6 +10,7 @@ export interface AccountRow {
   totp_secret: string | null;
   totp_enabled_at: Date | null;
   duress_code_hash: string | null;
+  self_destruct_hash: string | null;
   privacy: PrivacySettings;
   avatar_media_id: string | null;
   avatar_updated_at: Date | null;
@@ -88,6 +89,7 @@ export async function wipeAccount(accountId: string, storage: BlobStorage): Prom
     await client.query(
       `UPDATE accounts
        SET recovery_blob = NULL, totp_secret = NULL, totp_enabled_at = NULL, duress_code_hash = NULL,
+           self_destruct_hash = NULL,
            -- The status goes too. It is the one thing on this row the account
            -- published *to other people*, so a wipe that left it would leave a
            -- line about somebody still readable by everyone it was shared with.
@@ -139,6 +141,23 @@ export async function setDuressCode(accountId: string, duressCode: string | null
 export async function matchesDuressCode(account: AccountRow, candidate: string): Promise<boolean> {
   if (!account.duress_code_hash) return false;
   return verifySecret(account.duress_code_hash, candidate);
+}
+
+/**
+ * Arms or disarms the wipe a device performs on itself after too many wrong
+ * codes at its lock screen. [secret] is the device's own random credential for
+ * it, never anything a person chose; null turns the protection off.
+ */
+export async function setSelfDestruct(accountId: string, secret: string | null): Promise<void> {
+  await pool.query('UPDATE accounts SET self_destruct_hash = $2 WHERE id = $1', [
+    accountId,
+    secret === null ? null : await hashSecret(secret),
+  ]);
+}
+
+export async function matchesSelfDestruct(account: AccountRow, candidate: string): Promise<boolean> {
+  if (!account.self_destruct_hash) return false;
+  return verifySecret(account.self_destruct_hash, candidate);
 }
 
 export function publicProfile(account: AccountRow) {

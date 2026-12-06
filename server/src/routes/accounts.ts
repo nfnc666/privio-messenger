@@ -364,6 +364,7 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
       privacy: account.privacy,
       twoFactorEnabled: account.totp_enabled_at !== null,
       duressCodeSet: account.duress_code_hash !== null,
+      selfDestructArmed: account.self_destruct_hash !== null,
       createdAt: account.created_at.toISOString(),
     };
   });
@@ -462,6 +463,42 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
   });
 
   /**
+   * Arm or disarm self-destruction: the account destroying itself when a
+   * device's lock screen is given the wrong code too many times.
+   *
+   * Off for every account until it asks. Arming takes the account password —
+   * this hands a device the power to destroy the account without one, and
+   * that must not be something a borrowed, unlocked phone can switch on for
+   * its owner. The secret is the device's own, 32 random bytes; the server
+   * keeps a digest. Sending null disarms.
+   *
+   * Counting the wrong codes is the device's job and only the device's: the
+   * lock screen works with no network, and the server never sees a code.
+   */
+  app.put(
+    '/v1/accounts/me/self-destruct',
+    { ...guessable, preHandler: (r) => app.requireAuth(r) },
+    async (request) => {
+      const { accountId } = auth(request);
+      const body = parse(
+        z.object({
+          currentPassword: z.string().min(1),
+          // Base64 of at least 32 bytes: long enough that it cannot have been
+          // chosen by a person, which is the property the wipe route leans on.
+          secret: z.string().min(43).max(256).nullable(),
+        }),
+        request.body,
+      );
+      const account = await accounts.findById(accountId);
+      if (!account || !(await verifySecret(account.password_hash, body.currentPassword))) {
+        throw ApiError.unauthorized('invalid_credentials', 'Current password is incorrect');
+      }
+      await accounts.setSelfDestruct(accountId, body.secret);
+      return { armed: body.secret !== null };
+    },
+  );
+
+  /**
    * The duress wipe, from a device that is already signed in.
    *
    * The login path wipes when the code is typed instead of the password. This
@@ -480,7 +517,18 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
       const { accountId } = auth(request);
       const body = parse(z.object({ duressCode: z.string().min(1) }), request.body);
       const account = await accounts.findById(accountId);
-      if (!account || !(await accounts.matchesDuressCode(account, body.duressCode))) {
+      // Two things open this door: the duress code somebody typed, or the
+      // device's own credential for destroying the account after too many
+      // wrong codes at its lock screen (`self_destruct_hash`, migration 046).
+      // The field keeps its name for both — a second name would tell anybody
+      // watching the wire which of the two had just happened.
+      if (
+        !account ||
+        !(
+          (await accounts.matchesDuressCode(account, body.duressCode)) ||
+          (await accounts.matchesSelfDestruct(account, body.duressCode))
+        )
+      ) {
         // Same answer a wrong password gets anywhere else. A caller must not be
         // able to use this to find out whether a duress code exists.
         throw ApiError.unauthorized('invalid_credentials', 'That code is not right');

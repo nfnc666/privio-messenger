@@ -1575,5 +1575,11 @@
   "disappearingResetToDefault": "Utiliser le réglage général",
   "disappearingResetAll": "Tout remettre au réglage général",
   "disappearingCappedNotice": "Un minuteur de plus de 24 heures a été ramené à 24 heures. Les messages déjà envoyés gardent leur délai d’origine.",
-  "noticeTimerCapped": "Les messages éphémères ont été réglés sur 24 heures, le maximum de cette application."
+  "noticeTimerCapped": "Les messages éphémères ont été réglés sur 24 heures, le maximum de cette application.",
+  "selfDestructTitle": "Supprimer le compte après 5 codes erronés",
+  "selfDestructBody": "Cinq codes erronés de suite sur cet écran de verrouillage détruisent le compte : chaque message, contact, clé et sauvegarde, sur cet appareil et sur le serveur. Aucun retour possible, aucune confirmation. Un code correct remet le compteur à zéro.",
+  "selfDestructNotWithDisguise": "Indisponible avec le camouflage calculatrice : chaque calcul de la longueur du code y compterait comme un code erroné.",
+  "selfDestructPasswordTitle": "Le mot de passe de ton compte",
+  "selfDestructPasswordBody": "Activer ou désactiver ceci demande le mot de passe du compte, pour que personne tenant ton téléphone déverrouillé ne puisse le faire à ta place.",
+  "pinAttemptsLeft": "{count, plural, =1{Encore 1 code erroné et le compte est supprimé.} other{Encore {count} codes erronés et le compte est supprimé.}}"
 }

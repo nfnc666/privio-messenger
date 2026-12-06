@@ -22,6 +22,7 @@ const READABLE: Record<string, string> = {
   'accounts.password_hash': 'Argon2id digest',
   'accounts.totp_secret': 'sealed under TOTP_SECRET_KEY before it gets here',
   'accounts.duress_code_hash': 'Argon2id digest',
+  'accounts.self_destruct_hash': 'Argon2id digest of a random secret the device made, not of anything a person chose',
   'accounts.privacy': 'the account s own switches, which the server enforces',
 
   // Capabilities and pointers. None of them says anything about content.

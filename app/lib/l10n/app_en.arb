@@ -2601,5 +2601,12 @@
   "disappearingResetToDefault": "Use general setting",
   "disappearingResetAll": "Reset all to the general setting",
   "disappearingCappedNotice": "A timer longer than 24 hours was shortened to 24 hours. Messages already sent keep the time they were sent with.",
-  "noticeTimerCapped": "Disappearing messages were set to 24 hours, the longest this app allows."
+  "noticeTimerCapped": "Disappearing messages were set to 24 hours, the longest this app allows.",
+  "selfDestructTitle": "Delete the account after 5 wrong codes",
+  "selfDestructBody": "Five wrong codes in a row at this lock screen destroy the account: every message, contact, key and backup, on this device and on the server. There is no way back and nothing asks first. A right code starts the count again.",
+  "selfDestructNotWithDisguise": "Not available with the calculator disguise: there, every sum as long as the code would count as a wrong code.",
+  "selfDestructPasswordTitle": "Your account password",
+  "selfDestructPasswordBody": "Turning this on or off takes the account password, so nobody holding your unlocked phone can do it for you.",
+  "pinAttemptsLeft": "{count, plural, =1{1 more wrong code deletes the account.} other{{count} more wrong codes delete the account.}}",
+  "@pinAttemptsLeft": {"placeholders": {"count": {"type": "int"}}}
 }

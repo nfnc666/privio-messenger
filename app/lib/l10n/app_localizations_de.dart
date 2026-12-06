@@ -5441,4 +5441,33 @@ class AppTextDe extends AppText {
   @override
   String get noticeTimerCapped =>
       'Selbstlöschende Nachrichten wurden auf 24 Stunden gesetzt, das Maximum dieser App.';
+
+  @override
+  String get selfDestructTitle => 'Konto nach 5 falschen Codes löschen';
+
+  @override
+  String get selfDestructBody =>
+      'Fünf falsche Codes in Folge an dieser Sperre zerstören das Konto: jede Nachricht, jeden Kontakt, jeden Schlüssel und die Sicherung, auf diesem Gerät und auf dem Server. Es gibt kein Zurück und keine Nachfrage. Ein richtiger Code setzt die Zählung zurück.';
+
+  @override
+  String get selfDestructNotWithDisguise =>
+      'Nicht zusammen mit dem Tarnmodus: Dort würde jede Rechnung in der Länge des Codes als falscher Code zählen.';
+
+  @override
+  String get selfDestructPasswordTitle => 'Dein Konto-Passwort';
+
+  @override
+  String get selfDestructPasswordBody =>
+      'Zum Ein- oder Ausschalten braucht es das Konto-Passwort, damit es niemand für dich tun kann, der dein entsperrtes Telefon in der Hand hat.';
+
+  @override
+  String pinAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Noch $count falsche Codes, dann wird das Konto gelöscht.',
+      one: 'Noch 1 falscher Code, dann wird das Konto gelöscht.',
+    );
+    return '$_temp0';
+  }
 }
