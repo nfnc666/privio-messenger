@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2024 Foundation Devices Inc.
+#
+# SPDX-License-Identifier: MIT
+
+name: tor
+description: A multi-platform Flutter plugin for managing a Tor proxy. Based on arti.
+version: 0.2.2
+# Vendored into Privio; never published from here. See PRIVIO_VENDORING.md.
+publish_to: none
+homepage: https://github.com/Foundation-Devices/tor
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  path_provider: ^2.1.5
+  # The same single version as Privio's libsignal binding: one app has one
+  # flutter_rust_bridge runtime, and the generated code asserts its own
+  # version against it. See ../libsignal_dart/pubspec.yaml.
+  flutter_rust_bridge: ">=2.13.0 <2.13.1"
+  freezed_annotation: ^2.4.1
+  # The build hook that registers the library Privio compiled (hook/build.dart).
+  hooks: ^1.0.0
+  code_assets: ^1.0.0
+
+dev_dependencies:
+  freezed: ^2.4.5
+  build_runner: ^2.4.7

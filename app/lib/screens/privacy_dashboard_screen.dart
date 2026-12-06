@@ -217,9 +217,11 @@ class _PrivacyDashboardScreenState extends State<PrivacyDashboardScreen> {
                 _sealedSenderRow(text, state.services.sealedSender.status),
                 _Row(
                   label: text.proxyTitle,
-                  value: ProxyController.instance.enabled
-                      ? text.privacyDashboardProxySocks
-                      : text.privacyDashboardProxyDirect,
+                  value: !ProxyController.instance.enabled
+                      ? text.privacyDashboardProxyDirect
+                      : (ProxyController.instance.config?.tor ?? false)
+                          ? text.privacyDashboardProxyTor
+                          : text.privacyDashboardProxySocks,
                   tone: _Tone.neutral,
                 ),
               ],

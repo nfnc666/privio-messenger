@@ -114,6 +114,29 @@ class AppTextIt extends AppText {
       'Le chiamate non sono disponibili con il proxy attivo.';
 
   @override
+  String get proxyTorTitle => 'Connetti tramite Tor (integrato)';
+
+  @override
+  String get proxyTorNote =>
+      'Tor funziona dentro Privio, senza altre app. Il server non vede più il tuo indirizzo IP, solo quello di un nodo di uscita Tor. Le connessioni sono più lente e il primo avvio può richiedere fino a un minuto. Le chiamate non sono disponibili tramite Tor.';
+
+  @override
+  String get proxyTorConnecting => 'Connessione alla rete Tor …';
+
+  @override
+  String get proxyTorReady => 'Connesso tramite Tor.';
+
+  @override
+  String get proxyTorFailed =>
+      'Tor non è riuscito a connettersi. Al suo posto non viene inviato nulla direttamente.';
+
+  @override
+  String get proxyTorRetry => 'Riprova';
+
+  @override
+  String get privacyDashboardProxyTor => 'Tor (integrato)';
+
+  @override
   String get languageName => 'Lingua';
 
   @override

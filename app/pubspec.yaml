@@ -64,6 +64,11 @@ dependencies:
   # says where it came from and what was reviewed.
   libsignal:
     path: third_party/libsignal_dart
+  # Tor, embedded: Arti built from source by app/scripts/build_tor.sh, routed
+  # through the existing SOCKS5 path. See docs/tor.md and
+  # third_party/tor_dart/PRIVIO_VENDORING.md.
+  tor:
+    path: third_party/tor_dart
   cryptography: ^2.9.0
   # 12, not 11. Eleven applies its own Kotlin Gradle Plugin, which stopped
   # producing its Android classes once Flutter moved to built-in Kotlin, and the

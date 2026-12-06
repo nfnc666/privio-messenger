@@ -1,0 +1,4 @@
+# Built from source by app/scripts/build_tor.sh; never committed.
+rust/target/
+.dart_tool/
+pubspec.lock

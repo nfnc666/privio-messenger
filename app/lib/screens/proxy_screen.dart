@@ -17,6 +17,7 @@ class _ProxyScreenState extends State<ProxyScreen> {
   final _user = TextEditingController();
   final _password = TextEditingController();
   bool _enabled = false;
+  bool _tor = false;
   bool _busy = false;
   String? _status;
   @override
@@ -27,6 +28,8 @@ class _ProxyScreenState extends State<ProxyScreen> {
       _host.text = config.host; _port.text = '${config.port}';
       _user.text = config.username; _password.text = config.password;
       _enabled = config.enabled;
+      _tor = config.tor;
+      if (_tor) { _host.clear(); _port.text = '1080'; }
     }
   }
   @override
@@ -40,8 +43,10 @@ class _ProxyScreenState extends State<ProxyScreen> {
     ProxyConfig? config;
     try {
       if (!remove) {
-        config = ProxyConfig(host: _host.text.trim(), port: int.tryParse(_port.text) ?? 0,
-          username: _user.text, password: _password.text, enabled: testing || _enabled);
+        config = _tor
+            ? const ProxyConfig.tor()
+            : ProxyConfig(host: _host.text.trim(), port: int.tryParse(_port.text) ?? 0,
+                username: _user.text, password: _password.text, enabled: testing || _enabled);
         config.validate();
       }
     } on Object { setState(() => _status = text.proxyInvalid); return; }
@@ -56,7 +61,7 @@ class _ProxyScreenState extends State<ProxyScreen> {
       setState(() {
         _status = testing ? text.proxyTestSuccess : text.proxySaved;
         if (remove) {
-          _enabled = false; _host.clear(); _port.text = '1080';
+          _enabled = false; _tor = false; _host.clear(); _port.text = '1080';
           _user.clear(); _password.clear();
         }
       });
@@ -72,13 +77,29 @@ class _ProxyScreenState extends State<ProxyScreen> {
       appBar: AppBar(leading: const PrivioBackButton(), title: Text(text.proxyTitle)),
       body: ListView(padding: const EdgeInsets.all(24), children: [
         Text(text.proxyScope), const SizedBox(height: 16),
-        SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(text.proxyEnable),
-          value: _enabled, onChanged: _busy ? null : (value) => setState(() {
-            _enabled = value; _status = null;
+        // First, because it is the choice that needs no server of anybody's:
+        // Tor inside the app. The SOCKS fields below are for a proxy of your
+        // own, and are hidden while Tor is chosen.
+        SwitchListTile(key: const Key('proxy-tor'), contentPadding: EdgeInsets.zero,
+          title: Text(text.proxyTorTitle), subtitle: Text(text.proxyTorNote),
+          value: _tor, onChanged: _busy ? null : (value) => setState(() {
+            _tor = value; _status = null;
           })),
-        _field(_host, text.proxyHost), _field(_port, text.proxyPort, numeric: true),
-        _field(_user, text.proxyUsername), _field(_password, text.proxyPassword, secret: true),
-        const SizedBox(height: 16), Text(text.proxyPrivacy), const SizedBox(height: 16),
+        if (_tor)
+          ListenableBuilder(
+            listenable: ProxyController.instance,
+            builder: (context, _) => _torStatus(text),
+          )
+        else ...[
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(text.proxyEnable),
+            value: _enabled, onChanged: _busy ? null : (value) => setState(() {
+              _enabled = value; _status = null;
+            })),
+          _field(_host, text.proxyHost), _field(_port, text.proxyPort, numeric: true),
+          _field(_user, text.proxyUsername), _field(_password, text.proxyPassword, secret: true),
+          const SizedBox(height: 16), Text(text.proxyPrivacy),
+        ],
+        const SizedBox(height: 16),
         OutlinedButton(onPressed: _busy ? null : () => _run(testing: true), child: Text(text.proxyTest)),
         FilledButton(onPressed: _busy ? null : () => _run(), child: Text(text.proxySave)),
         TextButton(onPressed: _busy ? null : () => _run(remove: true), child: Text(text.proxyRemove)),
@@ -87,6 +108,27 @@ class _ProxyScreenState extends State<ProxyScreen> {
       ]),
     );
   }
+  /// Where the built-in Tor client is, once it has been saved as the choice.
+  Widget _torStatus(AppText text) {
+    final controller = ProxyController.instance;
+    if (!(controller.config?.tor ?? false)) return const SizedBox.shrink();
+    final line = switch (controller.torState) {
+      TorState.connecting => text.proxyTorConnecting,
+      TorState.ready => text.proxyTorReady,
+      TorState.failed => text.proxyTorFailed,
+      TorState.off => null,
+    };
+    if (line == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(children: [
+        Expanded(child: Text(line, key: const Key('proxy-tor-state'))),
+        if (controller.torState == TorState.failed)
+          TextButton(onPressed: controller.retryTor, child: Text(text.proxyTorRetry)),
+      ]),
+    );
+  }
+
   Widget _field(TextEditingController controller, String label,
       {bool numeric = false, bool secret = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),

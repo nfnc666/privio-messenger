@@ -1,9 +1,10 @@
-name: Build libsignal from source
+name: Build the native libraries from source
 description: >-
-  Compiles Signal's libsignal (through the vendored Dart binding) for the given
-  Rust targets, from the pinned sources in app/third_party/libsignal_dart/rust.
-  Never downloads a native binary — see docs/sealed-sender.md and
-  app/third_party/libsignal_dart/PRIVIO_VENDORING.md.
+  Compiles Signal's libsignal and the Tor Project's Arti (each through its
+  vendored Dart binding) for the given Rust targets, from the pinned sources in
+  app/third_party/libsignal_dart/rust and app/third_party/tor_dart/rust. Never
+  downloads a native binary — see docs/sealed-sender.md, docs/tor.md and the
+  PRIVIO_VENDORING.md beside each binding.
 
 inputs:
   targets:
@@ -42,10 +43,15 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           app/third_party/libsignal_dart/rust/target
-        key: libsignal-${{ runner.os }}-${{ inputs.targets }}-${{ hashFiles('app/third_party/libsignal_dart/rust/Cargo.lock', 'app/third_party/libsignal_dart/rust/Cargo.toml', 'app/third_party/libsignal_dart/rust/rust-toolchain.toml', 'app/third_party/libsignal_dart/rust/src/**') }}
+          app/third_party/tor_dart/rust/target
+        key: native-${{ runner.os }}-${{ inputs.targets }}-${{ hashFiles('app/third_party/libsignal_dart/rust/Cargo.lock', 'app/third_party/libsignal_dart/rust/Cargo.toml', 'app/third_party/libsignal_dart/rust/rust-toolchain.toml', 'app/third_party/libsignal_dart/rust/src/**', 'app/third_party/tor_dart/rust/Cargo.lock', 'app/third_party/tor_dart/rust/Cargo.toml', 'app/third_party/tor_dart/rust/rust-toolchain.toml', 'app/third_party/tor_dart/rust/src/**') }}
 
     - name: Compile libsignal
       shell: bash
       # The job's default working directory does not apply inside a composite
       # action, so the path is spelled out from the workspace.
       run: '"${{ github.workspace }}/app/scripts/build_libsignal.sh" ${{ inputs.targets }}'
+
+    - name: Compile Tor (Arti)
+      shell: bash
+      run: '"${{ github.workspace }}/app/scripts/build_tor.sh" ${{ inputs.targets }}'

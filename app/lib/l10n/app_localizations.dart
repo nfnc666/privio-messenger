@@ -283,6 +283,48 @@ abstract class AppText {
   /// **'Calls are unavailable while the proxy is active.'**
   String get proxyCallsBlocked;
 
+  /// No description provided for @proxyTorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect through Tor (built in)'**
+  String get proxyTorTitle;
+
+  /// No description provided for @proxyTorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tor runs inside Privio, no extra app needed. The server no longer sees your IP address, only that of a Tor exit. Connections are slower, and the first start can take up to a minute. Calls are not available over Tor.'**
+  String get proxyTorNote;
+
+  /// No description provided for @proxyTorConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the Tor network …'**
+  String get proxyTorConnecting;
+
+  /// No description provided for @proxyTorReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected through Tor.'**
+  String get proxyTorReady;
+
+  /// No description provided for @proxyTorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Tor could not connect. Nothing is sent directly instead.'**
+  String get proxyTorFailed;
+
+  /// No description provided for @proxyTorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get proxyTorRetry;
+
+  /// No description provided for @privacyDashboardProxyTor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tor (built in)'**
+  String get privacyDashboardProxyTor;
+
   /// The settings row that opens the language picker.
   ///
   /// In en, this message translates to:

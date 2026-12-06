@@ -30,6 +30,13 @@
   "proxySaved": "Network settings saved.",
   "proxyFailed": "Could not complete this action. Check the proxy, credentials and connection, and end any active call. No automatic direct fallback.",
   "proxyCallsBlocked": "Calls are unavailable while the proxy is active.",
+  "proxyTorTitle": "Connect through Tor (built in)",
+  "proxyTorNote": "Tor runs inside Privio, no extra app needed. The server no longer sees your IP address, only that of a Tor exit. Connections are slower, and the first start can take up to a minute. Calls are not available over Tor.",
+  "proxyTorConnecting": "Connecting to the Tor network …",
+  "proxyTorReady": "Connected through Tor.",
+  "proxyTorFailed": "Tor could not connect. Nothing is sent directly instead.",
+  "proxyTorRetry": "Try again",
+  "privacyDashboardProxyTor": "Tor (built in)",
   "languageName": "Language",
   "@languageName": {
     "description": "The settings row that opens the language picker."

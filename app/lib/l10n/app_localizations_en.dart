@@ -113,6 +113,29 @@ class AppTextEn extends AppText {
       'Calls are unavailable while the proxy is active.';
 
   @override
+  String get proxyTorTitle => 'Connect through Tor (built in)';
+
+  @override
+  String get proxyTorNote =>
+      'Tor runs inside Privio, no extra app needed. The server no longer sees your IP address, only that of a Tor exit. Connections are slower, and the first start can take up to a minute. Calls are not available over Tor.';
+
+  @override
+  String get proxyTorConnecting => 'Connecting to the Tor network …';
+
+  @override
+  String get proxyTorReady => 'Connected through Tor.';
+
+  @override
+  String get proxyTorFailed =>
+      'Tor could not connect. Nothing is sent directly instead.';
+
+  @override
+  String get proxyTorRetry => 'Try again';
+
+  @override
+  String get privacyDashboardProxyTor => 'Tor (built in)';
+
+  @override
   String get languageName => 'Language';
 
   @override
