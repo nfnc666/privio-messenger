@@ -16,6 +16,9 @@ import '../widgets/privio_back_button.dart';
 import '../widgets/search_field.dart';
 import '../widgets/trust_badge.dart';
 import 'chat_screen.dart';
+import '../widgets/glass.dart';
+import '../widgets/large_title.dart';
+import '../widgets/empty_glyph.dart';
 
 /// Contacts, addressed by username rather than phone number.
 class ContactsScreen extends StatefulWidget {
@@ -112,16 +115,24 @@ class _ContactsScreenState extends State<ContactsScreen> {
             leading: Navigator.of(context).canPop()
                 ? const PrivioBackButton()
                 : null,
-            title: Text(AppText.of(context).contactsTitle),
+            title: LargeTitle(AppText.of(context).contactsTitle),
           ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => unawaited(showAddContactSheet(context)),
-            // A round icon with no words on it is the one thing a screen
-            // reader cannot guess; this is also the long-press label.
-            tooltip: AppText.of(context).contactsAddTitle,
-            backgroundColor: context.accents.accent,
-            foregroundColor: PrivioColors.background,
-            child: const Icon(Icons.person_add_alt_1_rounded),
+          // Lifted clear of whatever floats over the bottom of this screen.
+          // As a tab that is the glass bar, which the shell reports as bottom
+          // padding beyond the device's own; opened from a chat there is no
+          // bar and this is zero. A scaffold places its button by the
+          // device's inset alone, so without this the button sat under the bar.
+          floatingActionButton: Padding(
+            padding: EdgeInsets.only(bottom: floatingBarHeight(context)),
+            child: FloatingActionButton(
+              onPressed: () => unawaited(showAddContactSheet(context)),
+              // A round icon with no words on it is the one thing a screen
+              // reader cannot guess; this is also the long-press label.
+              tooltip: AppText.of(context).contactsAddTitle,
+              backgroundColor: context.accents.accent,
+              foregroundColor: context.accents.onAccent,
+              child: const Icon(Icons.person_add_alt_1_rounded),
+            ),
           ),
           body: Column(
             children: [
@@ -339,7 +350,7 @@ class _EmptyContacts extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.people_outline_rounded, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.people_outline_rounded),
             const SizedBox(height: PrivioSpacing.md),
             Text(text.contactsEmptyTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.xs),
@@ -380,7 +391,7 @@ class _NoMatch extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search_off_rounded, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.search_off_rounded),
             const SizedBox(height: PrivioSpacing.md),
             Text(text.searchNoResults, style: theme.textTheme.titleMedium),
             if (addable) ...[

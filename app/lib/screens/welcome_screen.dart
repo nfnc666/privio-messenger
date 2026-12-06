@@ -7,6 +7,7 @@ import '../theme/motion.dart';
 import '../theme/privio_colors.dart';
 import '../core/locale_controller.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/ambient.dart';
 import '../widgets/appear.dart';
 import '../widgets/web_storage_notice.dart';
 import '../widgets/privio_logo.dart';
@@ -92,7 +93,12 @@ class WelcomeScreen extends StatelessWidget {
     final text = AppText.of(context);
 
     return Scaffold(
-      body: SafeArea(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Behind everything and touched by nothing.
+          const IgnorePointer(child: Aurora()),
+          SafeArea(
         // Fills the screen where it fits, and scrolls where it does not — a
         // small phone with large text, or one held sideways, ran out of room
         // and cut off the last buttons.
@@ -125,17 +131,20 @@ class WelcomeScreen extends StatelessWidget {
                       const Appear(
                         duration: PrivioMotion.gentle,
                         scale: 0.7,
-                        child: PrivioMark(size: 72, glow: true),
+                        child: PrivioMark(size: 88, glow: true),
                       ),
                       const SizedBox(height: PrivioSpacing.xl),
                       Appear(
                         delay: const Duration(milliseconds: 150),
                         child: Column(
                           children: [
-                            Text(text.welcomeTo, style: theme.textTheme.bodyMedium),
+                            Text(
+                              text.welcomeTo,
+                              style: theme.textTheme.bodyMedium?.copyWith(color: PrivioColors.textSecondary),
+                            ),
                             Text(
                               'Privio',
-                              style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700),
+                              style: theme.textTheme.displaySmall?.copyWith(fontSize: 40, height: 46 / 40, fontWeight: FontWeight.w700),
                             ),
                           ],
                         ),
@@ -148,10 +157,31 @@ class WelcomeScreen extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: PrivioSpacing.lg),
                             child: Row(
                               children: [
-                                Icon(icon, size: 18, color: context.accents.accent),
-                                const SizedBox(width: PrivioSpacing.md),
+                                // Each promise on its own lit tile, so the four
+                                // read as four things kept rather than as a
+                                // paragraph with bullets.
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: context.accents.accent.withValues(alpha: 0.14),
+                                    borderRadius: const BorderRadius.all(Radius.circular(11)),
+                                    border: Border.all(
+                                      color: context.accents.accent.withValues(alpha: 0.28),
+                                    ),
+                                  ),
+                                  child: Icon(icon, size: 19, color: context.accents.accent),
+                                ),
+                                const SizedBox(width: PrivioSpacing.lg),
                                 // Wraps rather than running off a narrow screen at large text.
-                                Flexible(child: Text(label, style: theme.textTheme.bodyMedium)),
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -165,7 +195,24 @@ class WelcomeScreen extends StatelessWidget {
                         const WebStorageNotice(compact: true),
                         const SizedBox(height: PrivioSpacing.lg),
                       ],
-                      FilledButton(onPressed: onGetStarted, child: Text(text.welcomeGetStarted)),
+                      // Lit from behind in the accent: the one button on this
+                      // screen that starts something.
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: const BorderRadius.all(PrivioRadius.button),
+                          boxShadow: [
+                            BoxShadow(
+                              color: context.accents.accent.withValues(alpha: 0.35),
+                              blurRadius: 28,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: FilledButton(
+                          onPressed: onGetStarted,
+                          child: Text(text.welcomeGetStarted),
+                        ),
+                      ),
                       const SizedBox(height: PrivioSpacing.sm),
                       // Somebody who already has an account is not a new user, and had
                       // to work that out for themselves: the only ways in were a button
@@ -189,6 +236,8 @@ class WelcomeScreen extends StatelessWidget {
             ),
           ),
         ),
+          ),
+        ],
       ),
     );
   }

@@ -203,7 +203,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(NavShell), findsOneWidget);
 
-    final bar = find.byType(BottomNavigationBar);
+    final bar = find.byType(PrivioNavBar);
     await tester.tap(find.descendant(of: bar, matching: find.text('Contacts')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));

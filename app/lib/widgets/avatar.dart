@@ -27,16 +27,28 @@ class PrivioAvatar extends StatelessWidget {
   /// and the owner's profile key, which is the normal state for a stranger.
   final Uint8List? imageBytes;
 
-  static const List<Color> _tints = [
-    Color(0xFF1F2937),
-    Color(0xFF14342A),
-    Color(0xFF2A1F3D),
-    Color(0xFF3D2A1F),
-    Color(0xFF1F2E3D),
-    Color(0xFF33203A),
-    Color(0xFF203A2F),
-    Color(0xFF3A2020),
+  /// The colours a person or a group is drawn in until a picture arrives.
+  ///
+  /// A pair each, lighter at the top left and deeper at the bottom right, so a
+  /// row of them reads as a row of people rather than as a row of the same
+  /// grey circle. Which pair is decided on this device from an id it already
+  /// holds; nothing is stored and nobody is told.
+  ///
+  /// Every pair is measured in `avatar_test.dart`: white initials reach 4.5:1
+  /// where they are drawn, in the middle, and never fall under 3:1 anywhere.
+  static const List<(Color, Color)> gradients = [
+    (Color(0xFF3D74F0), Color(0xFF2748B8)), // blue
+    (Color(0xFF8B5CF6), Color(0xFF5B2FC4)), // violet
+    (Color(0xFFD6409F), Color(0xFF9B1F6E)), // magenta
+    (Color(0xFFE5484D), Color(0xFFA8232B)), // rose
+    (Color(0xFFC77A0A), Color(0xFF8F4E06)), // amber
+    (Color(0xFF1E9E57), Color(0xFF0F6B3A)), // green
+    (Color(0xFF0E9AA0), Color(0xFF0A6470)), // teal
+    (Color(0xFF5B6CF0), Color(0xFF3440B0)), // indigo
   ];
+
+  /// The pair [seed] is drawn in. The same seed is the same pair, always.
+  static (Color, Color) gradientFor(int seed) => gradients[seed.abs() % gradients.length];
 
   String get _initials {
     final parts = label.trim().split(RegExp(r'\s+'));
@@ -48,7 +60,7 @@ class PrivioAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = _tints[seed % _tints.length];
+    final (light, deep) = gradientFor(seed);
     return SizedBox(
       width: size,
       height: size,
@@ -58,7 +70,20 @@ class PrivioAvatar extends StatelessWidget {
           Container(
             width: size,
             height: size,
-            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [light, deep],
+              ),
+            ),
+            // A hair of light around the edge, on top of the colour or the
+            // picture: what lifts a circle off a black list.
+            foregroundDecoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0x1FFFFFFF)),
+            ),
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             child: switch (this) {
@@ -72,7 +97,7 @@ class PrivioAvatar extends StatelessWidget {
                   errorBuilder: (_, __, ___) => _Initials(text: _initials, size: size),
                 ),
               _ when isGroup =>
-                Icon(Icons.group_rounded, size: size * 0.5, color: PrivioColors.textSecondary),
+                Icon(Icons.group_rounded, size: size * 0.5, color: PrivioColors.textPrimary),
               _ => _Initials(text: _initials, size: size),
             },
           ),
@@ -93,7 +118,8 @@ class _Initials extends StatelessWidget {
         text,
         style: TextStyle(
           fontSize: size * 0.36,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
           color: PrivioColors.textPrimary,
         ),
       );

@@ -22,6 +22,10 @@ abstract final class PrivioColors {
   static const Color surfaceHigh = Color(0xFF1E1E1E);
   static const Color border = Color(0xFF232323);
 
+  /// The line round a card: lighter than the card and quieter than [border],
+  /// which divides things. This one only says where a panel ends.
+  static const Color cardEdge = Color(0xFF1C1C1C);
+
   // Text
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFFA1A1A1);

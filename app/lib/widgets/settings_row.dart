@@ -180,8 +180,11 @@ class SettingsSection extends StatelessWidget {
           // feedback at all when tapped.
           child: Material(
             color: PrivioColors.surface,
+            // A hair of light round the card: on true black a panel one shade
+            // up has no edge to speak of, and the line is what makes it one.
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(PrivioRadius.card),
+              side: BorderSide(color: PrivioColors.cardEdge),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(

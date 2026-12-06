@@ -91,6 +91,9 @@ abstract final class PrivioTheme {
         selectedLabelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
         unselectedLabelStyle: const TextStyle(fontSize: 11),
       ),
+      // The line under a row of tabs is a division like any other, not the
+      // bright rule the default draws across the whole screen.
+      tabBarTheme: const TabBarThemeData(dividerColor: PrivioColors.border),
       dividerTheme: const DividerThemeData(
         color: PrivioColors.border,
         thickness: 1,
@@ -103,6 +106,7 @@ abstract final class PrivioTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(PrivioRadius.card),
+          side: BorderSide(color: PrivioColors.cardEdge),
         ),
       ),
       listTileTheme: const ListTileThemeData(

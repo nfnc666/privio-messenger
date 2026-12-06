@@ -45,6 +45,10 @@ class ChatListRow extends StatelessWidget {
     visualDensity: VisualDensity.compact,
   );
 
+  /// How large the picture beside a chat is. Large enough to be a face and
+  /// not a bullet point: the list is a list of people.
+  static const double avatarSize = 52;
+
   static const Map<MessageKind, IconData> _previewIcons = {
     MessageKind.voice: Icons.mic_rounded,
     MessageKind.photo: Icons.photo_outlined,
@@ -65,7 +69,7 @@ class ChatListRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: PrivioSpacing.gutter,
-          vertical: PrivioSpacing.md,
+          vertical: PrivioSpacing.sm + 2,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -75,21 +79,27 @@ class ChatListRow extends StatelessWidget {
             // who happens to share your name.
             if (chat.isSaved)
               Container(
-                width: 44,
-                height: 44,
+                width: avatarSize,
+                height: avatarSize,
                 decoration: BoxDecoration(
-                  color: context.accents.surface,
                   shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [context.accents.dim, context.accents.surface],
+                  ),
+                  border: Border.all(color: context.accents.accent.withValues(alpha: 0.35)),
                 ),
                 child: Icon(
                   Icons.bookmark_rounded,
-                  size: 22,
+                  size: 24,
                   color: context.accents.accent,
                 ),
               )
             else
               PrivioAvatar(
                 label: chat.title,
+                size: avatarSize,
                 seed: chat.avatarSeed,
                 isGroup: chat.isGroup,
                 imageBytes: chat.avatarBytes,
@@ -148,7 +158,15 @@ class ChatListRow extends StatelessWidget {
                               ? theme.textTheme.bodySmall?.copyWith(
                                   color: context.accents.accent,
                                 )
-                              : theme.textTheme.bodySmall,
+                              // A chat with something new reads a step
+                              // brighter, so the list can be scanned for
+                              // what is waiting without reading the counts.
+                              : theme.textTheme.bodySmall?.copyWith(
+                                  fontSize: 14,
+                                  color: hasUnread
+                                      ? PrivioColors.textPrimary.withValues(alpha: 0.86)
+                                      : PrivioColors.textSecondary,
+                                ),
                         ),
                       ),
                     ],
@@ -157,14 +175,19 @@ class ChatListRow extends StatelessWidget {
                     visible: chat.isRequest && onAccept != null && onBlock != null,
                     child: Padding(
                       padding: const EdgeInsets.only(top: PrivioSpacing.sm),
-                      child: Row(
+                      // A Wrap, not a Row: beside a face-sized picture, in a
+                      // long language or at large text, the two answers do not
+                      // always fit on one line, and the second one moving down
+                      // is better than either being cut off.
+                      child: Wrap(
+                        spacing: PrivioSpacing.sm,
+                        runSpacing: PrivioSpacing.xs,
                         children: [
                           FilledButton(
                             onPressed: onAccept,
                             style: _requestButton,
                             child: Text(text.requestAccept),
                           ),
-                          const SizedBox(width: PrivioSpacing.sm),
                           TextButton(
                             onPressed: onBlock,
                             style: _requestButton.copyWith(
@@ -200,17 +223,28 @@ class ChatListRow extends StatelessWidget {
                   child: chat.unreadCount > 0
                       ? Container(
                           key: ValueKey(chat.unreadCount),
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          constraints: const BoxConstraints(minWidth: 22),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
                             color: context.accents.accent,
                             borderRadius: const BorderRadius.all(PrivioRadius.pill),
+                            // Lit from within: the one thing in a row that is
+                            // asking to be looked at.
+                            boxShadow: [
+                              BoxShadow(
+                                color: context.accents.accent.withValues(alpha: 0.45),
+                                blurRadius: 10,
+                              ),
+                            ],
                           ),
                           child: Text(
                             '${chat.unreadCount}',
-                            style: const TextStyle(
-                              fontSize: 11,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 16 / 12,
                               fontWeight: FontWeight.w700,
-                              color: PrivioColors.background,
+                              color: context.accents.onAccent,
                             ),
                           ),
                         )
@@ -221,7 +255,7 @@ class ChatListRow extends StatelessWidget {
                               key: const ValueKey('marked'),
                               label: text.chatsMarkedUnread,
                               child: SizedBox(
-                                height: 17,
+                                height: 22,
                                 child: Center(
                                   child: Container(
                                     width: 10,
@@ -234,7 +268,7 @@ class ChatListRow extends StatelessWidget {
                                 ),
                               ),
                             )
-                          : const SizedBox(key: ValueKey(0), height: 17),
+                          : const SizedBox(key: ValueKey(0), height: 22),
                 ),
               ],
             ),

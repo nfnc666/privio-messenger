@@ -38,7 +38,32 @@ class MessageBubble extends StatelessWidget {
     this.chatWith,
     this.myAccountId,
     this.onVote,
+    this.joinsPrevious = false,
+    this.joinsNext = false,
   });
+
+  /// Whether the message above is from the same person, moments earlier.
+  /// Such a run is drawn as one thought in several lines: the bubbles sit
+  /// close, and only the last of them points at who said it.
+  final bool joinsPrevious;
+
+  /// Whether the message below continues this one in the same way.
+  final bool joinsNext;
+
+  /// The corner a bubble has where it meets the next of a run.
+  static const Radius _joined = Radius.circular(7);
+
+  /// The corner that points at the sender, on the last bubble of a run.
+  static const Radius _tail = Radius.circular(4);
+
+  /// What an incoming bubble is edged with, so that it is a shape on the
+  /// wallpaper and not a darker patch of it.
+  static const Color incomingEdge = Color(0x14FFFFFF);
+
+  /// The time, the ticks and "edited", on this account's own bubbles. White
+  /// let down to 64 %: on the lit corner of every accent it still measures
+  /// over 4.5:1, which the grey used on black did not.
+  static final Color metaOnOutgoing = PrivioColors.textPrimary.withValues(alpha: 0.64);
 
   /// This account, to show which answers of a poll it picked.
   final String? myAccountId;
@@ -83,6 +108,7 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final mine = message.isMine;
+    final meta = mine ? metaOnOutgoing : PrivioColors.textSecondary;
 
     // Not a bubble: a notice is about the conversation, not part of it, and
     // giving it a side would make it look like somebody said it.
@@ -119,28 +145,46 @@ class MessageBubble extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.76,
         ),
-        margin: const EdgeInsets.symmetric(
-          horizontal: PrivioSpacing.gutter,
-          vertical: PrivioSpacing.xs,
+        // Close to its own kind, apart from the other side: three points
+        // between the lines of one thought, ten before somebody else speaks.
+        margin: EdgeInsets.only(
+          left: PrivioSpacing.gutter,
+          right: PrivioSpacing.gutter,
+          top: joinsPrevious ? 1.5 : 5,
+          bottom: joinsNext ? 1.5 : 5,
         ),
         padding: const EdgeInsets.symmetric(
-          horizontal: PrivioSpacing.md,
+          horizontal: PrivioSpacing.md + 2,
           vertical: PrivioSpacing.sm + 1,
         ),
         decoration: BoxDecoration(
           color: selected
               ? context.accents.surface
               : mine
-                  ? context.accents.bubbleOutgoing
+                  ? null
                   : PrivioColors.surfaceRaised,
+          // This account's own words are lit from the top left, the way the
+          // screen is. A flat fill was a rectangle; this is a surface.
+          gradient: mine && !selected
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [context.accents.bubbleOutgoingLit, context.accents.bubbleOutgoing],
+                )
+              : null,
           border: highlighted || selected
               ? Border.all(color: context.accents.accent)
-              : null,
+              : mine
+                  ? null
+                  : Border.all(color: incomingEdge),
+          boxShadow: const [
+            BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 2)),
+          ],
           borderRadius: BorderRadius.only(
-            topLeft: PrivioRadius.bubble,
-            topRight: PrivioRadius.bubble,
-            bottomLeft: mine ? PrivioRadius.bubble : const Radius.circular(4),
-            bottomRight: mine ? const Radius.circular(4) : PrivioRadius.bubble,
+            topLeft: !mine && joinsPrevious ? _joined : PrivioRadius.bubble,
+            topRight: mine && joinsPrevious ? _joined : PrivioRadius.bubble,
+            bottomLeft: mine ? PrivioRadius.bubble : (joinsNext ? _joined : _tail),
+            bottomRight: mine ? (joinsNext ? _joined : _tail) : PrivioRadius.bubble,
           ),
         ),
         child: Column(
@@ -258,13 +302,13 @@ class MessageBubble extends StatelessWidget {
                 if (message.isEdited) ...[
                   Text(
                     AppText.of(context).bubbleEdited,
-                    style: theme.textTheme.labelSmall,
+                    style: theme.textTheme.labelSmall?.copyWith(color: meta),
                   ),
                   const SizedBox(width: 4),
                 ],
                 Text(
                   _formatTime(message.sentAt),
-                  style: theme.textTheme.labelSmall,
+                  style: theme.textTheme.labelSmall?.copyWith(color: meta),
                 ),
                 if (message.expiresAt != null) ...[
                   const SizedBox(width: 4),
@@ -281,12 +325,12 @@ class MessageBubble extends StatelessWidget {
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: message.readCount > 0
                             ? context.accents.bright
-                            : PrivioColors.textTertiary,
+                            : meta,
                       ),
                     ),
                     const SizedBox(width: 2),
                   ],
-                  _DeliveryTicks(state: message.state),
+                  _DeliveryTicks(state: message.state, quiet: meta),
                 ],
               ],
             ),
@@ -569,9 +613,12 @@ class _FileRow extends StatelessWidget {
 /// not true. Until then the bubble carries a count instead, so "three of them
 /// have seen it" is on screen rather than implied.
 class _DeliveryTicks extends StatelessWidget {
-  const _DeliveryTicks({required this.state});
+  const _DeliveryTicks({required this.state, required this.quiet});
 
   final DeliveryState state;
+
+  /// The colour of a mark that has nothing to announce yet.
+  final Color quiet;
 
   @override
   Widget build(BuildContext context) =>
@@ -588,19 +635,19 @@ class _DeliveryTicks extends StatelessWidget {
     // must not look like one that is on its way, and one that gave up must not
     // look like either.
     if (state == DeliveryState.queued) {
-      return const Icon(Icons.cloud_off_rounded, size: 13, color: PrivioColors.textTertiary);
+      return Icon(Icons.cloud_off_rounded, size: 13, color: quiet);
     }
     if (state == DeliveryState.failed) {
       return const Icon(Icons.error_outline_rounded, size: 14, color: PrivioColors.danger);
     }
     if (state == DeliveryState.sending) {
-      return const Icon(Icons.schedule_rounded, size: 13, color: PrivioColors.textTertiary);
+      return Icon(Icons.schedule_rounded, size: 13, color: quiet);
     }
     final read = state == DeliveryState.read;
     return Icon(
       state == DeliveryState.sent ? Icons.check_rounded : Icons.done_all_rounded,
       size: 15,
-      color: read ? context.accents.bright : PrivioColors.textTertiary,
+      color: read ? context.accents.bright : quiet,
     );
   }
 }

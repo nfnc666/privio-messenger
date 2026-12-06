@@ -25,6 +25,7 @@ import '../widgets/photo_viewer.dart';
 import '../widgets/new_poll_dialog.dart';
 import '../widgets/poll_option_row.dart';
 import '../widgets/privio_back_button.dart';
+import '../widgets/empty_glyph.dart';
 
 /// One channel's feed.
 ///
@@ -1144,7 +1145,7 @@ class _NoSearchResults extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search_off_rounded, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.search_off_rounded),
             const SizedBox(height: PrivioSpacing.md),
             Text(AppText.of(context).searchNoResults, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.xs),
@@ -1663,7 +1664,7 @@ class _NothingScheduled extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.schedule_rounded, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.schedule_rounded),
             const SizedBox(height: PrivioSpacing.md),
             Text(AppText.of(context).feedNothingWaiting, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.xs),
@@ -2765,7 +2766,7 @@ class _NobodyWaiting extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.door_front_door_outlined, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.door_front_door_outlined),
             const SizedBox(height: PrivioSpacing.md),
             Text(
               AppText.of(context).requestsNobodyWaiting,
@@ -2957,7 +2958,7 @@ class _JoinPrompt extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.campaign_outlined, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.campaign_outlined),
             const SizedBox(height: PrivioSpacing.md),
             ChannelName(
               name: channel.title,
@@ -3003,7 +3004,7 @@ class _EmptyFeed extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.article_outlined, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.article_outlined),
             const SizedBox(height: PrivioSpacing.md),
             Text(AppText.of(context).channelNoPosts, style: theme.textTheme.titleMedium),
           ],

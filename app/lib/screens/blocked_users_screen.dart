@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/privio_back_button.dart';
 import '../widgets/settings_row.dart';
+import '../widgets/empty_glyph.dart';
 
 /// Who this account has blocked, and how to stop.
 ///
@@ -113,7 +114,7 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.block_rounded, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.block_rounded),
             const SizedBox(height: PrivioSpacing.lg),
             Text(text.blockedNobody, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.sm),

@@ -23,6 +23,8 @@ import '../media/photo.dart';
 import '../media/photo_source.dart';
 import '../media/voice.dart';
 import '../services/system_settings.dart';
+import '../widgets/ambient.dart';
+import '../widgets/glass.dart';
 import '../widgets/private_code_dialog.dart';
 import '../location/device_location.dart';
 import 'contact_profile_screen.dart';
@@ -347,6 +349,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final raw = _composer.text;
     final text = raw.trim();
     if (text.isEmpty) return;
+    // Felt as well as seen: the message left the field.
+    unawaited(HapticFeedback.lightImpact());
     final editing = _editing;
     if (editing != null) {
       _composer.clear();
@@ -1290,6 +1294,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  /// Whether [next] carries on from [first]: the same person, the same day,
+  /// within three minutes. Such a run is drawn as one thought — close
+  /// together, with one tail — rather than as so many separate remarks.
+  ///
+  /// A notice is never part of a run on either side. It is the app speaking
+  /// about the conversation, and it has no side to belong to.
+  static bool _continues(Message first, Message next) =>
+      !first.isNotice &&
+      !next.isNotice &&
+      first.isMine == next.isMine &&
+      first.senderAccountId == next.senderAccountId &&
+      _sameDay(first.sentAt, next.sentAt) &&
+      next.sentAt.difference(first.sentAt).abs() < const Duration(minutes: 3);
+
   /// How many rows the list has, kept so a scroll-to-end has something to aim
   /// at from outside the build.
   int _messageCount = 0;
@@ -1609,7 +1627,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 children: [
                   PrivioAvatar(
                     label: widget.title,
-                    size: 34,
+                    size: 38,
                     seed: widget.accountId.hashCode.abs(),
                     isGroup: widget.isGroup,
                     imageBytes: state.conversations.avatarFor(widget.accountId),
@@ -1822,7 +1840,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               Expanded(
                 // The highlight is a pointer, not a state: the first touch in
                 // the transcript means it has been seen.
-                child: Stack(
+                child: ChatWallpaper(
+                  child: Stack(
                   children: [
                 Listener(
                   onPointerDown: (_) {
@@ -1863,6 +1882,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         scale: 0.9,
                         child: MessageBubble(
                         message: message,
+                        joinsPrevious: index > 1 && _continues(messages[index - 2], message),
+                        joinsNext: index < messages.length && _continues(message, messages[index]),
                         // In a one-to-one chat, a mention of the person you
                         // are talking to comes back here rather than opening
                         // this same conversation a second time.
@@ -1940,6 +1961,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
               // The chat is held because the safety number changed and the
@@ -2298,9 +2320,10 @@ class _Field extends StatelessWidget {
     final text = AppText.of(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 44),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: PrivioColors.surfaceRaised,
-        borderRadius: BorderRadius.all(PrivioRadius.button),
+        borderRadius: const BorderRadius.all(PrivioRadius.button),
+        border: Border.all(color: Glass.edge),
       ),
       padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.xs),
       child: Row(
@@ -2514,9 +2537,10 @@ class _DayDivider extends StatelessWidget {
           child: Container(
             key: const Key('chat-day'),
             padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.md, vertical: 4),
-            decoration: const BoxDecoration(
-              color: PrivioColors.surface,
-              borderRadius: BorderRadius.all(PrivioRadius.pill),
+            decoration: BoxDecoration(
+              color: PrivioColors.surfaceRaised.withValues(alpha: 0.86),
+              borderRadius: const BorderRadius.all(PrivioRadius.pill),
+              border: Border.all(color: Glass.edge),
             ),
             child: Text(
               label,
@@ -2665,16 +2689,16 @@ class _TrailingAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (stage == VoiceComposerStage.preview) {
-      return _swap(context, 'voice-send', IconButton.filled(
+      return _swap(context, 'voice-send', _Lit(child: IconButton.filled(
         key: const Key('voice-send'),
         onPressed: onSendVoice,
         style: IconButton.styleFrom(
           backgroundColor: context.accents.accent,
-          foregroundColor: PrivioColors.background,
+          foregroundColor: context.accents.onAccent,
         ),
         icon: const Icon(Icons.send_rounded, size: 20),
         tooltip: AppText.of(context).chatSend,
-      ));
+      )));
     }
 
     return ValueListenableBuilder<TextEditingValue>(
@@ -2682,15 +2706,15 @@ class _TrailingAction extends StatelessWidget {
       builder: (context, value, _) {
         final hasText = value.text.trim().isNotEmpty;
         if (hasText && stage == VoiceComposerStage.idle) {
-          return _swap(context, 'send', IconButton.filled(
+          return _swap(context, 'send', _Lit(child: IconButton.filled(
             onPressed: onSend,
             style: IconButton.styleFrom(
               backgroundColor: context.accents.accent,
-              foregroundColor: PrivioColors.background,
+              foregroundColor: context.accents.onAccent,
             ),
             icon: const Icon(Icons.send_rounded, size: 20),
             tooltip: AppText.of(context).chatSend,
-          ));
+          )));
         }
 
         final recording = stage != VoiceComposerStage.idle;
@@ -2733,6 +2757,26 @@ class _TrailingAction extends StatelessWidget {
       },
     );
   }
+}
+
+/// A glow in the accent colour around the button that sends: the one control
+/// in the bar that does something that cannot be taken back with the same
+/// thumb, lit so it is found without being looked for.
+class _Lit extends StatelessWidget {
+  const _Lit({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(color: context.accents.accent.withValues(alpha: 0.4), blurRadius: 14),
+          ],
+        ),
+        child: child,
+      );
 }
 
 /// The strip above the composer while a reply is being written.

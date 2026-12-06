@@ -52,8 +52,11 @@ void main() {
       reason: 'the upload step must be conditional on the input',
     );
     // And the condition guards the step that actually talks to Apple.
-    final guard = text.indexOf("if: inputs.upload == 'yes'");
+    // The nearest one above the upload: the check that asks Apple first, before
+    // the build, carries the same condition, and that one guards nothing here.
     final uploadCall = text.indexOf('altool --upload-app');
+    final guard = text.lastIndexOf("if: inputs.upload == 'yes'", uploadCall);
+    expect(guard, greaterThan(0));
     expect(uploadCall, greaterThan(guard));
     expect(
       text.substring(guard, uploadCall),

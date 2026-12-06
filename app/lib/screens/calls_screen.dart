@@ -6,6 +6,8 @@ import '../core/app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
+import '../widgets/large_title.dart';
+import '../widgets/empty_glyph.dart';
 
 /// Screen 7: calls.
 ///
@@ -38,7 +40,7 @@ class _CallsScreenState extends State<CallsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(text.navCalls),
+        title: LargeTitle(text.navCalls),
         actions: [
           ListenableBuilder(
             listenable: calls,
@@ -191,7 +193,7 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.phone_outlined, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.phone_outlined),
             const SizedBox(height: PrivioSpacing.lg),
             Text(AppText.of(context).callsEmptyTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.sm),

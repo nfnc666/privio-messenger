@@ -14,6 +14,8 @@ import '../widgets/channel_avatar.dart';
 import '../widgets/search_field.dart';
 import 'channel_feed_screen.dart';
 import 'new_channel_screen.dart';
+import '../widgets/large_title.dart';
+import '../widgets/empty_glyph.dart';
 
 /// The Channels tab: what you follow, and what there is to find.
 ///
@@ -112,7 +114,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> with SingleTickerProvid
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: Text(text.navChannels),
+            title: LargeTitle(text.navChannels),
             actions: [
               IconButton(
                 onPressed: _joinByLink,
@@ -383,7 +385,7 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: PrivioColors.textTertiary),
+            EmptyGlyph(icon),
             const SizedBox(height: PrivioSpacing.md),
             Text(title, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.xs),

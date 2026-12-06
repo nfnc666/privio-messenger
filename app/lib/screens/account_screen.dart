@@ -18,6 +18,7 @@ import 'account_phone_screen.dart';
 import 'chat_screen.dart';
 import 'invite_screen.dart';
 import 'settings_screen.dart';
+import '../widgets/large_title.dart';
 
 /// Screen 9: the account overview.
 class AccountScreen extends StatefulWidget {
@@ -99,7 +100,7 @@ class _AccountScreenState extends State<AccountScreen> {
       // Settings is a row below the profile now, not a gear in this bar:
       // a small icon in a corner was where most of the app's options were
       // hiding, and nothing on the screen said they were there.
-      appBar: AppBar(title: Text(text.navAccount)),
+      appBar: AppBar(title: LargeTitle(text.navAccount)),
       body: ListView(
         children: [
           const SizedBox(height: PrivioSpacing.lg),
@@ -113,8 +114,10 @@ class _AccountScreenState extends State<AccountScreen> {
                     children: [
                       PrivioAvatar(
                         label: names.label.isEmpty ? username : names.label,
-                        size: 88,
-                        seed: 3,
+                        size: 96,
+                        // The same colour everybody else's device draws this
+                        // account in: it is derived from the id, not chosen.
+                        seed: (accountId ?? username).hashCode.abs(),
                         imageBytes: ownAvatar,
                       ),
                       Positioned(
@@ -417,9 +420,16 @@ class _AddressCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.gutter),
       child: Container(
         padding: const EdgeInsets.all(PrivioSpacing.lg),
-        decoration: const BoxDecoration(
-          color: PrivioColors.surface,
-          borderRadius: BorderRadius.all(PrivioRadius.card),
+        decoration: BoxDecoration(
+          // Your address, on a panel lit in your own colour: the one card on
+          // this screen that is about how other people reach you.
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [context.accents.surface, PrivioColors.surface],
+          ),
+          borderRadius: const BorderRadius.all(PrivioRadius.card),
+          border: Border.all(color: context.accents.accent.withValues(alpha: 0.22)),
         ),
         child: Column(
           children: [

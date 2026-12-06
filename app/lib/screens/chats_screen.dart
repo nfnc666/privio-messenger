@@ -22,6 +22,8 @@ import 'contacts_screen.dart';
 import 'distribution_lists_screen.dart';
 import 'new_group_screen.dart';
 import 'private_chats_screen.dart';
+import '../widgets/large_title.dart';
+import '../widgets/empty_glyph.dart';
 
 /// What a search turns the list into: the chats whose name or last line
 /// matched, and then everything that was ever said matching it.
@@ -492,7 +494,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Privio'),
+            title: const LargeTitle('Privio'),
             // No refresh button. Messages arrive on their own — over the open
             // socket, on a push wake, and on a two-minute fallback poll — so a
             // button that says "check for messages" invites the reading that
@@ -644,7 +646,7 @@ class _EmptyChats extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.chat_bubble_outline_rounded, size: 40, color: PrivioColors.textTertiary),
+            const EmptyGlyph(Icons.chat_bubble_outline_rounded),
             const SizedBox(height: PrivioSpacing.md),
             Text(text.chatsEmptyTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: PrivioSpacing.xs),

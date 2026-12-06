@@ -121,8 +121,49 @@ cannot do.
 - Radii: 12 for cards and inputs, 18 for message bubbles, 24 for the primary
   button, 999 for avatars and pills.
 - Screen gutter: 16. List row height: 72 for chats/contacts, 56 for settings.
-- Elevation is expressed as surface lightness, not shadow. The only glow in the
-  product is the accent bloom behind the splash and loading marks.
+- Elevation is expressed as surface lightness first. Shadow and glow are used
+  where something is *above* or *asking*: see "Depth" below for the whole list.
+
+## Depth
+
+Added after setting Privio beside Signal, Telegram, Threema and WhatsApp
+(December 2026). What those have and Privio did not: colour in the avatars, a
+bar that floats, bubbles with a surface, and a conversation written on
+something. Black stays the background and the accent stays the only brand
+colour; what was added is light on the black.
+
+Nothing here is a picture. No image is bundled, fetched or generated: every
+surface is drawn in code from the account's own accent, so it works in all
+eight and adds nothing to the download.
+
+| Piece | Where | What it is | The limit it is held to |
+| --- | --- | --- | --- |
+| Avatar gradients | `widgets/avatar.dart` | Eight pairs, picked on the device from an id it already holds | White initials ≥ 4.5:1 in the middle, ≥ 3:1 at the lightest corner |
+| Glass | `widgets/glass.dart` | Blur 24, the tint at 86 %, a hair of light round it | Over pure white, both label greys still ≥ 4.5:1 |
+| Tab bar | `PrivioNavBar` in `screens/nav_shell.dart` | A pill of glass over the list, the chosen tab in a lit capsule, the unread total on Chats | Clear of the home indicator; what a tab pins to its bottom edge is lifted above it (`floatingBarHeight`) |
+| Ambient light | `AmbientGlow` | The accent, from the corner the titles sit in, over the five tabs | Under a tenth of the accent at its brightest |
+| Chat wallpaper | `ChatWallpaper` | Two lights and a lattice of dots, painted | The lattice at 4 % |
+| Bubbles | `widgets/message_bubble.dart` | Outgoing lit from the top left (`bubbleOutgoingLit` → `bubbleOutgoing`); incoming edged; a soft shadow | White text and the time ≥ 4.5:1 on the lit corner of all eight accents |
+| Runs | `_continues` in `screens/chat_screen.dart` | Same person, same day, within three minutes: 3 pt apart and one tail, against 10 pt between speakers | A notice is never part of a run |
+| Large titles | `widgets/large_title.dart` | 28/700 on the five tabs, 22/600 on a page opened from one | Scales down rather than being cut off |
+| Card edge | `PrivioColors.cardEdge` | One line round a settings card | Quieter than `border` |
+| Empty states | `widgets/empty_glyph.dart` | The icon in a disc lit in the accent | — |
+| First screen | `Aurora` | Three lights, the brightest behind the mark | Comes up once and then is still: no animation that never ends |
+
+**Where a glow is allowed:** behind the mark, round the button that sends,
+under the primary button on the first screen, on an unread count, and on an
+empty-state disc. Each is the one thing on its screen asking to be looked at.
+A glow on anything else is decoration and comes out.
+
+**Haptics:** a selection tick when the tab changes, a light impact when a
+message leaves the field. Nothing else vibrates.
+
+**Reduce motion** changes none of the above except the first screen's light,
+which then simply is there. None of it moves.
+
+**What the tests cannot show.** `premium_look_test.dart` measures contrast and
+layout. The blur behind the glass is drawn by the device's GPU and does not
+render in a widget test; how it looks on an iPhone is confirmed on an iPhone.
 
 ## Motion
 
@@ -219,6 +260,9 @@ introducing anything new.
 
 ### Navigation bar
 
+The bar itself is `PrivioNavBar`, a floating pill of glass — see "Depth". It
+is not a `BottomNavigationBar`: that one is a slab the width of the screen.
+
 The mockups show four tabs — Chats, Calls, Contacts, Account. The brief lists
 five, with Channels second. All five ship: Channels and Calls were planned as
 later milestones and both have landed. `PrivioNavShell` takes the tab list as
@@ -236,7 +280,7 @@ is gone rather than offering a choice that does not exist.
 
 ## Component notes from the mockups
 
-- **Chat list row:** 44px avatar with an accent online dot, name in headline,
+- **Chat list row:** 52px avatar (44 in the mockups; raised with the colour, see "Depth") with an accent online dot, name in headline,
   preview in `textSecondary`, timestamp top-right in caption, unread count as an
   accent pill. Attachment previews are prefixed with a small type icon.
 - **Chat screen:** an accent-tinted E2EE notice sits above the first message of

@@ -70,6 +70,7 @@ class PrivioAccents extends ThemeExtension<PrivioAccents> {
     required this.dim,
     required this.surface,
     required this.bubbleOutgoing,
+    required this.bubbleOutgoingLit,
     required this.onAccent,
   });
 
@@ -95,6 +96,7 @@ class PrivioAccents extends ThemeExtension<PrivioAccents> {
           .withSaturation((hsl.saturation * 0.69).clamp(0.0, 1.0))
           .toColor(),
       bubbleOutgoing: hsl.withLightness(0.14).toColor(),
+      bubbleOutgoingLit: hsl.withLightness(0.18).toColor(),
       onAccent: readableOn(choice.seed),
     );
   }
@@ -119,6 +121,14 @@ class PrivioAccents extends ThemeExtension<PrivioAccents> {
 
   /// The bubble this account's own messages are drawn in.
   final Color bubbleOutgoing;
+
+  /// The corner of that bubble the light falls on.
+  ///
+  /// A bubble is drawn from this at its top left down to [bubbleOutgoing] at
+  /// its bottom right, which is what makes it a thing with a surface rather
+  /// than a filled rectangle. This is the *brightest* a bubble gets, so it is
+  /// the one the tests measure white text against.
+  final Color bubbleOutgoingLit;
 
   /// Text and icons *on top of* [accent].
   ///
@@ -162,6 +172,7 @@ class PrivioAccents extends ThemeExtension<PrivioAccents> {
     Color? dim,
     Color? surface,
     Color? bubbleOutgoing,
+    Color? bubbleOutgoingLit,
     Color? onAccent,
   }) =>
       PrivioAccents(
@@ -171,6 +182,7 @@ class PrivioAccents extends ThemeExtension<PrivioAccents> {
         dim: dim ?? this.dim,
         surface: surface ?? this.surface,
         bubbleOutgoing: bubbleOutgoing ?? this.bubbleOutgoing,
+        bubbleOutgoingLit: bubbleOutgoingLit ?? this.bubbleOutgoingLit,
         onAccent: onAccent ?? this.onAccent,
       );
 
@@ -184,6 +196,7 @@ class PrivioAccents extends ThemeExtension<PrivioAccents> {
       dim: Color.lerp(dim, other.dim, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       bubbleOutgoing: Color.lerp(bubbleOutgoing, other.bubbleOutgoing, t)!,
+      bubbleOutgoingLit: Color.lerp(bubbleOutgoingLit, other.bubbleOutgoingLit, t)!,
       onAccent: t < 0.5 ? onAccent : other.onAccent,
     );
   }
