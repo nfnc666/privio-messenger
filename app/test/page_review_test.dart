@@ -5,6 +5,7 @@ import 'package:privio/core/secure_store.dart';
 import 'package:privio/l10n/app_localizations.dart';
 import 'package:privio/screens/account_screen.dart';
 import 'package:privio/screens/auth_screen.dart';
+import 'package:privio/screens/profile_edit_screen.dart';
 import 'package:privio/theme/privio_theme.dart';
 
 import 'widget_test.dart' show quietServices;
@@ -48,5 +49,18 @@ void main() {
       final line = tester.widget<Text>(find.text(label)).style?.fontSize ?? 14;
       expect(box.height, lessThan(line * 1.35 * 2), reason: '$label wrapped onto two lines');
     }
+  });
+
+  testWidgets('the profile title is whole beside Cancel and Save on a small phone', (tester) async {
+    await _show(tester, const ProfileEditScreen());
+    final title = find.text('Profil bearbeiten');
+    expect(title, findsOneWidget);
+    final painter = TextPainter(
+      text: TextSpan(text: 'Profil bearbeiten', style: tester.widget<Text>(title).style ?? DefaultTextStyle.of(tester.element(title)).style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout(maxWidth: tester.getSize(title).width);
+    expect(painter.didExceedMaxLines, isFalse, reason: 'the title was cut off');
+    expect(find.text('Abbrechen'), findsOneWidget);
   });
 }

@@ -106,7 +106,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           appBar: AppBar(
             backgroundColor: PrivioColors.background,
             leading: const PrivioBackButton(),
-            title: Text(text.profileEditTitle),
+            // Shrinks rather than cuts off: beside Cancel and Save, on a
+            // narrow phone, it used to read "Profil b…".
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(text.profileEditTitle, maxLines: 1),
+            ),
             actions: [
               TextButton(
                 // Cancel is the way out that changes nothing, and it is only
