@@ -14,6 +14,7 @@ import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/privio_back_button.dart';
 import '../widgets/settings_row.dart';
+import '../widgets/empty_glyph.dart';
 
 /// End-to-end encrypted backup.
 ///
@@ -183,11 +184,11 @@ class _BackupScreenState extends State<BackupScreen> {
               children: [
                 const SizedBox(height: PrivioSpacing.xl),
                 Center(
-                  child: Icon(
-                    _remote == null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
-                    size: 64,
-                    color: _remote == null ? PrivioColors.textTertiary : context.accents.accent,
-                  ),
+                  child: _remote == null
+                      // Nothing saved yet is a state to be seen as one: grey,
+                      // and without the light a finished backup has.
+                      ? const Icon(Icons.cloud_off_outlined, size: 64, color: PrivioColors.textTertiary)
+                      : const EmptyGlyph(Icons.cloud_done_outlined),
                 ),
                 const SizedBox(height: PrivioSpacing.xl),
                 SettingsSection(

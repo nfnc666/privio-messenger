@@ -14,6 +14,7 @@ import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/privio_back_button.dart';
 import '../widgets/privio_logo.dart';
+import '../widgets/ambient.dart';
 
 enum AuthMode { signUp, signIn }
 
@@ -178,8 +179,19 @@ class _AuthScreenState extends State<AuthScreen> {
     final text = AppText.of(context);
 
     return Scaffold(
-      appBar: AppBar(leading: const PrivioBackButton()),
-      body: SafeArea(
+      // The same light the first screen has, so stepping from it into this
+      // one is stepping further into the same room. The bar is clear so the
+      // light runs up behind it.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        leading: const PrivioBackButton(),
+        backgroundColor: Colors.transparent,
+      ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const IgnorePointer(child: Aurora()),
+          SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.xxl),
           child: Form(
@@ -188,7 +200,7 @@ class _AuthScreenState extends State<AuthScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: PrivioSpacing.lg),
-                const Center(child: PrivioMark(size: 56)),
+                const Center(child: PrivioMark(size: 64, glow: true)),
                 const SizedBox(height: PrivioSpacing.xl),
                 Text(
                   _isSignUp ? text.authCreateTitle : text.authWelcomeBack,
@@ -402,6 +414,8 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ),
+          ),
+        ],
       ),
     );
   }

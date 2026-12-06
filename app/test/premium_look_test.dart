@@ -6,6 +6,7 @@ import 'package:privio/core/secure_store.dart';
 import 'package:privio/data/message_store.dart';
 import 'package:privio/l10n/app_localizations.dart';
 import 'package:privio/models/models.dart';
+import 'package:privio/screens/auth_screen.dart';
 import 'package:privio/screens/chat_screen.dart';
 import 'package:privio/screens/nav_shell.dart';
 import 'package:privio/screens/welcome_screen.dart';
@@ -74,6 +75,27 @@ Future<void> _show(WidgetTester tester, AppState state, Widget home) async {
 }
 
 void main() {
+  proxyOnWelcome();
+
+  testWidgets('Saved wears its bookmark at the top of its own chat, not an initial', (tester) async {
+    final state = await _account(tester);
+    await _show(tester, state, const ChatScreen(accountId: 'acc-me', title: 'Saved'));
+    final bar = find.byType(AppBar);
+    expect(find.descendant(of: bar, matching: find.byIcon(Icons.bookmark_rounded)), findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.byType(PrivioAvatar)), findsNothing);
+  });
+
+  testWidgets('signing in happens in the same light as the first screen, and it rests', (tester) async {
+    final state = await _account(tester);
+    await _show(tester, state, const AuthScreen(mode: AuthMode.signIn));
+    expect(find.byType(Aurora), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
+    // The fields are below the bar, not under it.
+    expect(
+      tester.getTopLeft(find.byType(TextFormField).first).dy,
+      greaterThan(tester.getBottomLeft(find.byType(AppBar)).dy),
+    );
+  });
   group('avatars in colour', () {
     test('white initials can be read on every pair', () {
       for (final (index, (light, deep)) in PrivioAvatar.gradients.indexed) {
@@ -284,5 +306,32 @@ void main() {
     // screen no test could ever be finished with.
     await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+}
+
+/// The proxy on the first screen: reachable before signing in, because on a
+/// blocked network that is the only time it is of use — and not one of the
+/// buttons, where it read as a third way into an account.
+void proxyOnWelcome() {
+  testWidgets('the proxy is at the top of the first screen, not among its buttons', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: PrivioTheme.dark(),
+      localizationsDelegates: AppText.localizationsDelegates,
+      supportedLocales: AppText.supportedLocales,
+      home: WelcomeScreen(onGetStarted: () {}, onSignIn: () {}, onImportBackup: () {}),
+    ));
+    await tester.pump(const Duration(seconds: 2));
+    final proxy = find.byKey(const Key('welcome-proxy'));
+    expect(proxy, findsOneWidget, reason: 'still reachable before there is an account');
+    expect(find.text('SOCKS5 proxy'), findsNothing, reason: 'not a button with words on it');
+    expect(
+      tester.getCenter(proxy).dy,
+      lessThan(tester.getTopLeft(find.text('Privio')).dy),
+      reason: 'above the name, out of the way',
+    );
+    await tester.tap(proxy);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('SOCKS5 proxy'), findsWidgets, reason: 'and it opens the proxy settings');
   });
 }

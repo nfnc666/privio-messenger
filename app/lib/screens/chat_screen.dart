@@ -53,6 +53,7 @@ import '../widgets/scrub_notice.dart';
 import '../widgets/search_field.dart';
 import '../widgets/sticker_picker.dart';
 import '../widgets/typing_label.dart';
+import '../widgets/empty_glyph.dart';
 
 /// One conversation. Everything shown here was decrypted on this device, and
 /// everything typed here is sealed before it leaves it.
@@ -1625,6 +1626,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
               child: Row(
                 children: [
+                  // Saved wears its bookmark here as it does in the list: an
+                  // initial would make it look like a chat with somebody.
+                  if (_isSaved(state))
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [context.accents.dim, context.accents.surface],
+                        ),
+                        border: Border.all(color: context.accents.accent.withValues(alpha: 0.35)),
+                      ),
+                      child: Icon(Icons.bookmark_rounded, size: 19, color: context.accents.accent),
+                    )
+                  else
                   PrivioAvatar(
                     label: widget.title,
                     size: 38,
@@ -2871,10 +2890,8 @@ class _SavedEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            EmptyGlyph(
               searching ? Icons.search_off_rounded : Icons.bookmark_border_rounded,
-              size: 40,
-              color: PrivioColors.textTertiary,
             ),
             const SizedBox(height: PrivioSpacing.lg),
             Text(
@@ -2916,7 +2933,7 @@ class _PrivateChatLock extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock_outline_rounded, size: 40, color: PrivioColors.textSecondary),
+              const EmptyGlyph(Icons.lock_outline_rounded),
               const SizedBox(height: PrivioSpacing.md),
               Text(
                 text.chatPrivateLockedBody,

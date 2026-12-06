@@ -112,17 +112,35 @@ class WelcomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (onLanguageChosen != null)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            onPressed: () => _pickLanguage(context),
-                            icon: const Icon(Icons.language_rounded, size: 18),
-                            // Named in its own language, which is the word somebody
-                            // looking for theirs will recognise.
-                            label: Text(_shown(context).endonym),
-                          ),
-                        ),
+                      // The two things somebody may need before they can read
+                      // or reach anything: their language, and — on a network
+                      // that blocks Privio — a way through it. Small and at the
+                      // top: neither is what this screen is for. The proxy used
+                      // to be a third button under "I have an account", where it
+                      // read as a third way to sign in.
+                      Row(
+                        children: [
+                          if (ProxyController.supported)
+                            IconButton(
+                              key: const Key('welcome-proxy'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(builder: (_) => const ProxyScreen()),
+                              ),
+                              icon: const Icon(Icons.lan_outlined, size: 20),
+                              color: PrivioColors.textSecondary,
+                              tooltip: text.proxyTitle,
+                            ),
+                          const Spacer(),
+                          if (onLanguageChosen != null)
+                            TextButton.icon(
+                              onPressed: () => _pickLanguage(context),
+                              icon: const Icon(Icons.language_rounded, size: 18),
+                              // Named in its own language, which is the word
+                              // somebody looking for theirs will recognise.
+                              label: Text(_shown(context).endonym),
+                            ),
+                        ],
+                      ),
                       const Spacer(flex: 2),
                       // The first thing anybody sees of Privio: the mark grows in,
                       // then the name, then the promises one after another — read in
@@ -220,10 +238,6 @@ class WelcomeScreen extends StatelessWidget {
                       // backup. Reinstalling, or adding a second device, is not an
                       // unusual thing to be doing on this screen.
                       TextButton(onPressed: onSignIn, child: Text(text.welcomeHaveAccount)),
-                      if (ProxyController.supported)
-                        TextButton(onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => const ProxyScreen())),
-                          child: Text(text.proxyTitle)),
                       TextButton(
                         onPressed: onImportBackup,
                         child: Text(text.welcomeImportBackup),

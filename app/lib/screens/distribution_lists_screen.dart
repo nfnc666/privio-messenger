@@ -8,6 +8,7 @@ import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/avatar.dart';
 import '../widgets/privio_back_button.dart';
+import '../widgets/empty_glyph.dart';
 
 /// This device's distribution lists, and the way to make one.
 class DistributionListsScreen extends StatelessWidget {
@@ -42,10 +43,18 @@ class DistributionListsScreen extends StatelessWidget {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(PrivioSpacing.xxxl),
-                    child: Text(
-                      text.listsEmpty,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: PrivioColors.textSecondary),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const EmptyGlyph(Icons.forward_to_inbox_outlined),
+                        const SizedBox(height: PrivioSpacing.lg),
+                        Text(
+                          text.listsEmpty,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(color: PrivioColors.textSecondary),
+                        ),
+                      ],
                     ),
                   ),
                 )

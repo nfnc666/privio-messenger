@@ -203,7 +203,13 @@ class AccentPreview extends StatelessWidget {
                 vertical: PrivioSpacing.sm,
               ),
               decoration: BoxDecoration(
-                color: colours.bubbleOutgoing,
+                // The same surface a sent message has, so the preview is of
+                // what will actually be drawn.
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [colours.bubbleOutgoingLit, colours.bubbleOutgoing],
+                ),
                 borderRadius: const BorderRadius.only(
                   topLeft: PrivioRadius.bubble,
                   topRight: PrivioRadius.bubble,

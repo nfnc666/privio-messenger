@@ -19,6 +19,7 @@ import '../widgets/avatar.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/privio_back_button.dart';
 import 'chat_screen.dart';
+import '../widgets/empty_glyph.dart';
 
 class ContactProfileScreen extends StatefulWidget {
   const ContactProfileScreen({required this.accountId, this.returnToChat = false, super.key});
@@ -184,10 +185,22 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> with Widget
     } else if (controller.loading) {
       body = const Center(child: CircularProgressIndicator());
     } else if (profile == null) {
-      body = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(controller.missing ? text.contactProfileMissing : text.contactProfileError),
-        TextButton(onPressed: controller.load, child: Text(text.commonRetry)),
-      ],),);
+      // Away from the edges and centred: this sentence used to start at the
+      // very left of the screen, where it looked like a line of a log.
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.xxxl),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const EmptyGlyph(Icons.person_off_outlined),
+            const SizedBox(height: PrivioSpacing.lg),
+            Text(
+              controller.missing ? text.contactProfileMissing : text.contactProfileError,
+              textAlign: TextAlign.center,
+            ),
+            TextButton(onPressed: controller.load, child: Text(text.commonRetry)),
+          ],),
+        ),
+      );
     } else {
       final seen = LastSeen.of(profile.lastSeenAt?.toLocal());
       body = ListView(padding: const EdgeInsets.all(PrivioSpacing.gutter), children: [
