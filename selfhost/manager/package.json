@@ -1,0 +1,12 @@
+{
+  "name": "@privio/selfhost-manager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local dashboard for a self-hosted Privio server. Loopback only.",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

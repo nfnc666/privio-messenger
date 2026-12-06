@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRIVIO Server</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#0f2a1a"/>
+        <path d="M16 6l8 3.2v6.1c0 5-3.4 8.9-8 10.7-4.6-1.8-8-5.700-8-10.7V9.200z" fill="none" stroke="#22c55e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M12.500 16l2.500 2.500 4.700-5" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>PRIVIO Server</h1>
+        <p class="sub">Nur auf diesem Computer erreichbar</p>
+      </div>
+    </div>
+    <div class="state">
+      <span id="pill" class="pill pill-wait"><span class="dot"></span><span id="pill-text">Wird geladen …</span></span>
+      <div class="buttons">
+        <button id="start" class="btn btn-primary" hidden>Starten</button>
+        <button id="restart" class="btn" hidden>Neu starten</button>
+        <button id="stop" class="btn btn-danger" hidden>Stoppen</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="job" class="card job" hidden aria-live="polite">
+      <div class="row"><h2 id="job-title">Vorgang läuft …</h2><span id="job-spinner" class="spinner"></span></div>
+      <ol id="job-log" class="log"></ol>
+    </section>
+
+    <section class="card address">
+      <h2>Öffentliche Adresse</h2>
+      <div class="row url-row">
+        <code id="url" class="url">–</code>
+        <button id="copy" class="btn" disabled>Kopieren</button>
+      </div>
+      <p id="url-note" class="note"></p>
+      <ul class="facts">
+        <li><span>Cloudflare Tunnel</span><strong id="tunnel">–</strong></li>
+        <li><span>Von außen erreichbar</span><strong id="reach">–</strong></li>
+        <li><span>Datenbank</span><strong id="database">–</strong></li>
+        <li><span>Laufzeit</span><strong id="uptime">–</strong></li>
+      </ul>
+    </section>
+
+    <section class="tiles" aria-label="Zahlen">
+      <div class="tile"><span class="num" id="n-accounts">–</span><span class="label">Konten</span></div>
+      <div class="tile"><span class="num" id="n-devices">–</span><span class="label">Geräte</span></div>
+      <div class="tile"><span class="num" id="n-sessions">–</span><span class="label">Angemeldete Sitzungen</span></div>
+      <div class="tile"><span class="num" id="n-connections">–</span><span class="label">Offene Verbindungen (ca.)</span></div>
+      <div class="tile"><span class="num" id="n-queued">–</span><span class="label">Wartende Nachrichten</span></div>
+    </section>
+    <p class="note center">Angezeigt werden nur Zahlen. Nachrichten, Namen und Schlüssel kann dieses Dashboard nicht lesen.</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Auslastung</h2>
+        <div id="usage" class="usage"></div>
+      </section>
+
+      <section class="card">
+        <h2>Speicher</h2>
+        <ul class="facts">
+          <li><span>Datenbank</span><strong id="d-db">–</strong></li>
+          <li><span>Medien (verschlüsselt)</span><strong id="d-media">–</strong></li>
+          <li><span>Backups</span><strong id="d-backups">–</strong></li>
+          <li><span>Frei auf dem Laufwerk</span><strong id="d-free">–</strong></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Automatischer Start</h2>
+        <label class="switch">
+          <input type="checkbox" id="autostart">
+          <span class="track"><span class="thumb"></span></span>
+          <span>Server startet von selbst, sobald Docker läuft</span>
+        </label>
+        <p class="note">Docker Desktop selbst startet beim Anmelden an Windows. Das stellt INSTALL-PRIVIO.bat ein.</p>
+      </section>
+
+      <section class="card">
+        <h2>Update</h2>
+        <ul class="facts">
+          <li><span>Laufende Version</span><strong id="u-current">–</strong></li>
+          <li><span>Neueste Version</span><strong id="u-latest">–</strong></li>
+        </ul>
+        <div class="buttons">
+          <button id="u-check" class="btn">Auf Updates prüfen</button>
+          <button id="u-install" class="btn btn-primary" disabled>Server aktualisieren</button>
+        </div>
+        <p class="note">Vor jedem Update wird ein Backup erstellt. Startet die neue Version nicht, läuft die vorherige weiter.</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="row">
+        <h2>Backups</h2>
+        <button id="b-create" class="btn btn-primary">Backup jetzt erstellen</button>
+      </div>
+      <p id="b-summary" class="note"></p>
+      <table class="table">
+        <thead><tr><th>Zeitpunkt</th><th>Art</th><th>Größe</th><th></th></tr></thead>
+        <tbody id="b-list"></tbody>
+      </table>
+      <p class="note">Backups sind verschlüsselt. Ohne die Datei <code>secrets/backup-key.txt</code> lässt sich keines öffnen – bewahre eine Kopie davon außerhalb dieses Computers auf.</p>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2>Fehlerprotokoll</h2><button id="l-refresh" class="btn">Aktualisieren</button></div>
+      <ol id="l-list" class="log"></ol>
+    </section>
+  </main>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2 id="c-title"></h2>
+      <p id="c-text"></p>
+      <input id="c-input" type="text" autocomplete="off" hidden>
+      <div class="buttons end">
+        <button value="cancel" class="btn">Abbrechen</button>
+        <button id="c-ok" value="ok" class="btn btn-danger">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

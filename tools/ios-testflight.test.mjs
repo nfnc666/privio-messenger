@@ -61,3 +61,17 @@ test('the failure message says where the build is', () => {
   assert.ok(kept > 0 && kept < upload, 'the .ipa must be kept before the upload is attempted');
   assert.match(workflow, /artifacts and can be uploaded later without rebuilding/);
 });
+
+test('the server address is asked for its health before any macOS time is spent on it', () => {
+  // The address is compiled into the app; a build for one that does not
+  // answer installs and never connects, and nothing in the app can fix it.
+  const check = workflow.indexOf('- name: Check that the server answers at that address');
+  assert.ok(check > 0, 'no reachability check');
+  assert.ok(check < workflow.indexOf('- name: Select Xcode'), 'the check comes after the expensive part starts');
+  const step = workflow.slice(check, workflow.indexOf('- name: Select Xcode'));
+  assert.match(step, /\/health/);
+  assert.match(step, /"status"\)=="ok"/, 'a 200 from something else would pass');
+  assert.match(step, /"database"\)=="ok"/, 'a server without its database would pass');
+  assert.match(step, /trycloudflare\.com/, 'a temporary address is not pointed out');
+  assert.match(step, /exit 1/);
+});

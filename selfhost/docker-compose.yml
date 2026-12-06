@@ -1,0 +1,206 @@
+# Privio on your own machine: the server, its database, a Cloudflare Tunnel in
+# front of it, and a local dashboard beside it.
+#
+# Written for Docker Desktop on Windows 11 (WSL2), and nothing in it is
+# Windows-specific: the same file runs on any host with Docker Compose, which
+# is also the way off this machine later. SELF-HOSTING.md is the walkthrough.
+#
+# Three networks, on purpose:
+#
+#   data   database <-> server. No way out to the internet, and nothing else
+#          is on it.
+#   edge   server <-> tunnel. The only thing the tunnel can reach is the
+#          server's API port.
+#   admin  the dashboard, alone. Published on 127.0.0.1 only.
+#
+# So the tunnel cannot reach the database or the dashboard, whatever its
+# configuration at Cloudflare says, and the database has no route to anywhere.
+#
+# Nothing here publishes a port to your network. The one published port is the
+# dashboard's, and it is bound to this computer's loopback address.
+
+name: privio
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: privio-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: privio
+      POSTGRES_DB: privio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run INSTALL-PRIVIO.bat first - it creates selfhost/.env}
+    volumes:
+      - privio-db:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U privio -d privio"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    # What the image's start-up needs to hand the data directory to the
+    # postgres user, and nothing beyond it.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 256m
+    mem_limit: 1g
+    cpus: 2.0
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      labels:
+        privio.commit: ${PRIVIO_COMMIT:-local}
+    image: privio-server:local
+    container_name: privio-server
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8080"
+      DATABASE_URL: postgres://privio:${POSTGRES_PASSWORD}@db:5432/privio
+      MEDIA_DIR: /data/media
+      # The tunnel is the one proxy in front of this server, and it lives in a
+      # private Docker network. Only it is believed about who is calling.
+      TRUSTED_PROXIES: uniquelocal
+      # A licence for a server you run yourself means nothing.
+      LICENSE_REQUIRED: "false"
+      TOTP_SECRET_KEY: ${TOTP_SECRET_KEY:?Run INSTALL-PRIVIO.bat first - it creates selfhost/.env}
+      # The address people reach this server at. Invite links are built on it.
+      PUBLIC_WEB_URL: ${PUBLIC_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Everything below is optional and empty unless selfhost/.env sets it.
+      # Without push credentials messages arrive while the app is open and on
+      # its periodic check; see SELF-HOSTING.md, "Push".
+      APNS_KEY_P8: ${APNS_KEY_P8:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_TOPIC: ${APNS_TOPIC:-}
+      APNS_ENVIRONMENT: ${APNS_ENVIRONMENT:-production}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_CLIENT_EMAIL: ${FCM_CLIENT_EMAIL:-}
+      FCM_PRIVATE_KEY: ${FCM_PRIVATE_KEY:-}
+      IOS_APP_ID: ${IOS_APP_ID:-}
+      ICE_SERVERS: ${ICE_SERVERS:-}
+      SEALED_SENDER_TRUST_ROOT: ${SEALED_SENDER_TRUST_ROOT:-}
+      SEALED_SENDER_SERVER_CERTIFICATE: ${SEALED_SENDER_SERVER_CERTIFICATE:-}
+      SEALED_SENDER_SERVER_KEY: ${SEALED_SENDER_SERVER_KEY:-}
+    volumes:
+      - privio-media:/data
+    networks: [data, edge]
+    healthcheck:
+      # The server's own health route, which asks the database and answers 503
+      # when it is not there. Node, because the image carries no curl.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 40s
+    # Nothing is written outside the media volume and /tmp, the process is not
+    # root, and it can gain nothing it did not start with.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 2.0
+    logging: *logging
+
+  # A named Cloudflare Tunnel: a permanent address on a domain of your own.
+  # Its token comes from the Cloudflare dashboard and lives in selfhost/.env.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.0
+    container_name: privio-tunnel
+    profiles: [named]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      server: { condition: service_healthy }
+    networks: [edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    logging: *logging
+
+  # A quick tunnel: no account, no domain, and an address that is a new random
+  # one every time this container starts. For a first look only — an app build
+  # has its server address compiled in, and this one does not last.
+  tunnel-quick:
+    image: cloudflare/cloudflared:2026.12.0
+    container_name: privio-tunnel
+    profiles: [quick]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://server:8080
+    depends_on:
+      server: { condition: service_healthy }
+    networks: [edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    logging: *logging
+
+  # The dashboard. It holds the Docker socket, which is the same as owning
+  # every container here — so it is on a network of its own, the tunnel cannot
+  # route to it, and its port is published to this computer only.
+  manager:
+    build:
+      context: ./manager
+    image: privio-manager:local
+    container_name: privio-manager
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      TUNNEL_MODE: ${COMPOSE_PROFILES:-none}
+      MANAGER_PUBLIC_PORT: ${MANAGER_PORT:-8787}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      UPDATE_REPOSITORY: ${UPDATE_REPOSITORY:-https://github.com/nfnc666/privio-messenger.git}
+      UPDATE_REF: ${UPDATE_REF:-main}
+      TZ: ${TZ:-Europe/Zurich}
+    ports:
+      - "127.0.0.1:${MANAGER_PORT:-8787}:8787"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - privio-media:/data
+      - ./backups:/backups
+      - ./state:/state
+      - ./secrets:/secrets:ro
+      - .:/stack:ro
+    networks: [admin]
+    # Root inside the container, because that is who may use the Docker
+    # socket; these three are for writing a restored backup into a volume
+    # owned by somebody else, and nothing more is kept.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    logging: *logging
+
+networks:
+  data:
+    internal: true
+  edge: {}
+  admin: {}
+
+volumes:
+  privio-db:
+  privio-media:

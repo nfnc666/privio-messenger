@@ -24,3 +24,9 @@ app/**/GeneratedPluginRegistrant.*
 # Python bytecode from the scripts in app/scripts and tools.
 __pycache__/
 *.pyc
+
+# Self-hosting: this installation's secrets, backups and state. Never committed.
+selfhost/.env
+selfhost/backups/
+selfhost/state/
+selfhost/secrets/

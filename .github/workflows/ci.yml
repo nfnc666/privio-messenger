@@ -65,6 +65,17 @@ jobs:
       - name: Tests
         run: npm test
 
+      # The self-hosting dashboard: backups, restore, update and who may talk
+      # to it. Real `age` encryption, a stand-in for the Docker command.
+      - name: Self-hosting dashboard tests
+        run: |
+          sudo apt-get install -y --no-install-recommends age >/dev/null
+          node --test selfhost/manager/test/*.test.mjs
+
+      - name: Self-hosting compose file is valid
+        working-directory: selfhost
+        run: POSTGRES_PASSWORD=x TOTP_SECRET_KEY=y docker compose --env-file .env.example config --quiet
+
   app:
     name: App — analyze and tests
     runs-on: ubuntu-latest
