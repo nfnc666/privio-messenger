@@ -73,6 +73,34 @@ const schema = z.object({
   LOG_LEVEL: z.string().default('info'),
 
   /**
+   * The reverse proxies this server believes, as addresses or networks.
+   *
+   * It decides which entry of `X-Forwarded-For` is taken for the client, and
+   * that is what an anonymous request is rate-limited by — the login budget
+   * included. Unset, every entry is trusted and the *left-most* one is taken,
+   * which is the one a client can write itself: a proxy that appends the real
+   * address rather than replacing the header (Cloudflare does) then lets
+   * anybody pick a fresh address per request and guess passwords without ever
+   * meeting the limit.
+   *
+   * Set, only a peer inside these networks is believed, and the client is the
+   * first address — read from the right — that is not one of them. Whatever a
+   * caller wrote in front of that is never reached. Comma-separated addresses
+   * or CIDR ranges, or the names `loopback`, `linklocal` and `uniquelocal`
+   * (the private ranges, which is where a proxy in the same Docker network
+   * lives): `TRUSTED_PROXIES=uniquelocal`.
+   *
+   * Addresses rather than a number of hops, because a count cannot tell the
+   * proxy from somebody who reached the port directly and wrote the header
+   * themselves; the framework refuses hop counts for that reason.
+   *
+   * Left unset by default only because the right value depends on the host,
+   * and a wrong one puts every anonymous caller behind the proxy's own address
+   * and one shared budget. Find out what connects to this process, then set it.
+   */
+  TRUSTED_PROXIES: z.string().trim().min(1).optional(),
+
+  /**
    * The key the contact-discovery hashes are stored under.
    *
    * Empty means the feature is off: the routes answer "not configured" rather
@@ -397,6 +425,13 @@ export function configWarnings(cfg: Config, env: NodeJS.ProcessEnv = process.env
     warnings.push(
       'REDIS_URL is unset: this process runs as a single node with an in-process event bus. '
         + 'Correct for one instance, wrong the moment a second one is started.',
+    );
+  }
+  if (!cfg.TRUSTED_PROXIES) {
+    warnings.push(
+      'TRUSTED_PROXIES is unset: every X-Forwarded-For entry is trusted, so behind a proxy that '
+        + 'appends to the header a client can choose the address its login attempts are counted against. '
+        + 'Set it to the addresses or networks of the reverse proxies in front of this server.',
     );
   }
   return warnings;

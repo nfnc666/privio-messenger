@@ -172,6 +172,7 @@ each exists, is in `server/src/config.ts`.
 | `ENVELOPE_TTL_DAYS` | **30** | undelivered envelopes are purged after this |
 | `SESSION_TTL_DAYS` | **90** | a session not used for this long stops working; each use moves its end out again |
 | `WS_REVALIDATE_MS` | **60000** | worst-case delay between "session revoked" and "socket closed" |
+| `TRUSTED_PROXIES` | *unset* | the reverse proxies whose `X-Forwarded-For` is believed, as addresses, CIDR ranges or `loopback` / `linklocal` / `uniquelocal`. Unset trusts every entry, which lets a client behind an appending proxy choose the address its login attempts are counted against; the server warns about it at start-up |
 | `MAX_ENVELOPE_BYTES` | **65536** | per-message ciphertext limit |
 | `MEDIA_QUOTA_BYTES` | **2 GiB** | how much media *one account* may hold at once |
 | `PUBLIC_WEB_URL` | **unset — guessed from the request** | this deployment's own address. **Set it.** See below |
@@ -330,8 +331,10 @@ docker run -d --name privio \
 Notes that are easy to get wrong:
 
 * **Terminate TLS in front of it.** The server speaks plain HTTP; put nginx,
-  Caddy or the platform's own proxy ahead of it. It already trusts
-  `X-Forwarded-For` for rate limiting, so the proxy must set it.
+  Caddy or the platform's own proxy ahead of it. It reads the client's
+  address from `X-Forwarded-For` for rate limiting, so the proxy must set it —
+  and `TRUSTED_PROXIES` must name that proxy, or a client can write the
+  header itself and pick the address its login attempts are counted against.
 * **The proxy keeps its own log.** Privio's request log carries no client
   address and no user agent; nginx and Caddy write both into an access log by
   default, and a hosting platform's edge may too. Turn the access log off, or

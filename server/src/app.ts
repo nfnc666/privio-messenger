@@ -93,8 +93,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       },
       ...(deps.logStream ? { stream: deps.logStream } : {}),
     },
-    // Client IPs matter for rate limiting; trust the reverse proxy in front.
-    trustProxy: true,
+    // Client IPs matter for rate limiting, and the proxy in front is where
+    // they come from. How much of `X-Forwarded-For` to believe is the
+    // deployment's to say: see `TRUSTED_PROXIES`.
+    trustProxy: config.TRUSTED_PROXIES ?? true,
     bodyLimit: config.MAX_ENVELOPE_BYTES * 300,
   });
 
