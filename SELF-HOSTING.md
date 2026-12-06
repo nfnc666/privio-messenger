@@ -336,17 +336,85 @@ Stand kommt zurück, Server funktioniert danach) · Absturz des Servers und der
 Datenbank: automatischer Neustart · kompletter Neustart: alle Daten noch da ·
 Übernahme aus einer simulierten alten Datenbank.
 
+**TURN-Server für Anrufe, echt ausprobiert** (Container aus genau dieser
+Compose-Datei, coturn 4.6.2, Testclient `turnutils_uclient`): Zugangsdaten,
+die der Privio-Server selbst erzeugt, werden angenommen · ein falscher
+Schlüssel und abgelaufene Zugangsdaten werden abgelehnt · Weiterleitung an eine
+Adresse im privaten Netz wird mit „403 Forbidden IP“ verweigert · kein Log.
+11 Tests prüfen Einrichtung und Compose-Regeln; jede Regel wurde einmal
+absichtlich gebrochen und der Test wurde rot.
+
 **Nicht getestet – braucht deinen PC, dein iPhone oder deine Zugangsdaten:**
 
 - Die `.bat`-Dateien unter echtem Windows (geschrieben und geprüft, aber kein
   Windows verfügbar).
 - Cloudflare Tunnel (die Testumgebung hat keinen direkten Internetzugang).
 - Zugriff über mobile Daten.
+- Ein echter Anruf über den TURN-Server zwischen zwei Handys, die
+  Portfreigaben an deinem Router und Docker Desktop unter Windows mit
+  veröffentlichten UDP-Ports.
 - Push-Benachrichtigungen (brauchen deinen APNs-Schlüssel).
 - Ein TestFlight-Build gegen diesen Server und die App auf dem iPhone.
 - Die Übernahme aus Render selbst.
 
 ---
+
+## Anrufe – eigener TURN-Server
+
+Zwei Handys in verschiedenen Netzen (zum Beispiel eins im WLAN, eins im
+Mobilfunk) erreichen sich fast nie direkt. Ein **TURN-Server** leitet dann die
+Sprache und das Bild weiter. Ohne ihn klappen Anrufe nur, wenn beide im selben
+WLAN sind.
+
+Der TURN-Server läuft als eigener Container (`privio-turn`) auf deinem PC.
+Fremde Server sind nicht beteiligt. Der Anruf ist Ende-zu-Ende verschlüsselt
+(DTLS-SRTP), der TURN-Server leitet nur weiter und kann nichts mithören. Er
+sieht aber die IP-Adressen beider Handys. Deshalb läuft er bei dir und nicht
+bei jemand anderem, und er schreibt **kein Protokoll**.
+
+**Einrichten, einmalig:**
+
+1. **Am Router Ports freigeben** (Portweiterleitung / „Freigaben“) auf die
+   Heimnetz-Adresse dieses PCs:
+
+   | Protokoll | Port(s) |
+   | --- | --- |
+   | UDP | 3478 |
+   | TCP | 3478 |
+   | UDP | 49160–49200 |
+
+   Bei der FRITZ!Box: *Internet → Freigaben → Gerät für Freigaben hinzufügen*,
+   diesen PC wählen, dann *Neue Freigabe → Portfreigabe* für jede Zeile.
+2. **Windows-Firewall:** Fragt Windows beim ersten Start nach „Docker Desktop
+   Backend“, *Zugriff zulassen* für **private und öffentliche** Netzwerke.
+3. **`SETUP-CALLS.bat`** doppelklicken und die **öffentliche IPv4-Adresse**
+   deines Anschlusses eingeben (steht im Router, bei der FRITZ!Box unter
+   *Übersicht*). Das Skript erzeugt einen Schlüssel, schreibt ihn nach
+   `selfhost\turn.env` und startet TURN-Server und Server neu.
+
+**Was eingebaut ist:**
+
+* Zugangsdaten sind nur 12 Stunden gültig und werden vom Server mit dem
+  gemeinsamen Schlüssel signiert. Ohne gültige Zugangsdaten leitet der
+  TURN-Server nichts weiter. So wird er nicht zum offenen Relay für andere.
+* Er leitet **nie in private Netze** (10.x, 172.16–31.x, 192.168.x, 127.x und
+  andere). Über ihn kommt also niemand in dein Heimnetz.
+* Kein Log, keine Verwaltungskonsole, eigenes Docker-Netz ohne Zugang zur
+  Datenbank.
+* `selfhost\turn.env` enthält ein Geheimnis. Sie wird nie committet
+  (`.gitignore`) und gehört wie `selfhost\.env` in deine Sicherung.
+
+**Grenzen:**
+
+* Die meisten Heimanschlüsse bekommen **regelmäßig eine neue IP-Adresse**.
+  Dann `SETUP-CALLS.bat` erneut ausführen, der Schlüssel bleibt gleich. Laufende
+  Anrufe brechen dabei ab, die App holt die neue Adresse beim nächsten Start.
+* Hat dein Anschluss **keine eigene öffentliche IPv4-Adresse** (DS-Lite,
+  CGNAT, häufig bei Glasfaser und Kabel), kann von aussen niemand den PC
+  erreichen. Die Router-Oberfläche zeigt dann eine Adresse wie `100.64.x.x`
+  oder nur IPv6. Das Skript lehnt solche Adressen ab. Abhilfe ist eine echte
+  IPv4 beim Anbieter oder ein kleiner Server im Internet (Abschnitt 10).
+* Gleichzeitig sind etwa 20 weitergeleitete Anrufe möglich (41 Relay-Ports).
 
 ## 12. Fehlerbehebung
 
@@ -362,4 +430,5 @@ Datenbank: automatischer Neustart · kompletter Neustart: alle Daten noch da ·
 | iOS-Workflow: „did not answer“ | PC eingeschaltet? Dashboard: Server läuft und von aussen erreichbar? |
 | Port 8787 belegt | in `selfhost\.env` `MANAGER_PORT=8788` setzen, `RESTART-PRIVIO.bat` |
 | Backup lässt sich nicht öffnen | es braucht genau die `secrets\backup-key.txt` der Installation, die es erstellt hat |
+| Anrufe gehen nur im selben WLAN | `SETUP-CALLS.bat` ausgeführt? Portfreigaben im Router? Stimmt die IP-Adresse noch (ändert sich oft)? |
 | Alles von vorn | `docker compose down` im Ordner `selfhost` hält an, **ohne** Daten zu löschen. Daten löschen nur mit `docker compose down -v` – vorher Backup! |

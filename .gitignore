@@ -27,6 +27,7 @@ __pycache__/
 
 # Self-hosting: this installation's secrets, backups and state. Never committed.
 selfhost/.env
+selfhost/turn.env
 selfhost/backups/
 selfhost/state/
 selfhost/secrets/

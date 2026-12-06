@@ -16,8 +16,10 @@
 # So the tunnel cannot reach the database or the dashboard, whatever its
 # configuration at Cloudflare says, and the database has no route to anywhere.
 #
-# Nothing here publishes a port to your network. The one published port is the
-# dashboard's, and it is bound to this computer's loopback address.
+# Without calls set up, nothing here is reachable from your network: the one
+# published port is the dashboard's, bound to this computer's loopback
+# address. The TURN server for calls publishes its ports, because the tunnel
+# cannot carry what a call sends; see the "turn" service below.
 
 name: privio
 
@@ -89,10 +91,14 @@ services:
       FCM_CLIENT_EMAIL: ${FCM_CLIENT_EMAIL:-}
       FCM_PRIVATE_KEY: ${FCM_PRIVATE_KEY:-}
       IOS_APP_ID: ${IOS_APP_ID:-}
-      ICE_SERVERS: ${ICE_SERVERS:-}
       SEALED_SENDER_TRUST_ROOT: ${SEALED_SENDER_TRUST_ROOT:-}
       SEALED_SENDER_SERVER_CERTIFICATE: ${SEALED_SENDER_SERVER_CERTIFICATE:-}
       SEALED_SENDER_SERVER_KEY: ${SEALED_SENDER_SERVER_KEY:-}
+    # Calls: TURN_SECRET and ICE_SERVERS, once SETUP-CALLS.bat has written
+    # them. Without the file the server gets neither, as before.
+    env_file:
+      - path: ./turn.env
+        required: false
     volumes:
       - privio-media:/data
     networks: [data, edge]
@@ -116,6 +122,71 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1g
     cpus: 2.0
+    logging: *logging
+
+  # The relay for calls. Two phones on different networks can rarely reach
+  # each other directly; this forwards the call's media between them. The
+  # media is DTLS-SRTP from one phone to the other, so the relay carries
+  # nothing it can read, but it does see both phones' addresses: that is why
+  # it is yours and not somebody else's.
+  #
+  # It is the one service that has to be reachable from the internet without
+  # the tunnel, which cannot carry UDP: the router forwards UDP and TCP 3478
+  # and UDP 49160-49200 to this computer (SELF-HOSTING.md, "Anrufe").
+  #
+  # Until SETUP-CALLS.bat has written turn.env it waits and does nothing.
+  # Credentials are only the short-lived ones the server signs with the shared
+  # secret; it relays to nothing in a private network, so it cannot be used to
+  # reach into your home network; and it writes no log, so it keeps no record
+  # of who called whom.
+  turn:
+    image: coturn/coturn:4.6.2
+    container_name: privio-turn
+    restart: unless-stopped
+    env_file:
+      - path: ./turn.env
+        required: false
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$TURN_SECRET" ] || [ -z "$$TURN_PUBLIC_IP" ]; then
+          echo "Anrufe sind nicht eingerichtet: SETUP-CALLS.bat ausfuehren."
+          exec sleep infinity
+        fi
+        exec turnserver -n \
+          --listening-port=3478 --min-port=49160 --max-port=49200 \
+          --external-ip="$$TURN_PUBLIC_IP" --realm=privio \
+          --use-auth-secret --static-auth-secret="$$TURN_SECRET" \
+          --fingerprint --no-cli --no-tls --no-dtls --no-multicast-peers \
+          --no-stdout-log --simple-log --log-file=/dev/null --pidfile=/tmp/turnserver.pid \
+          --total-quota=40 --stale-nonce=600 \
+          --denied-peer-ip=0.0.0.0-0.255.255.255 \
+          --denied-peer-ip=10.0.0.0-10.255.255.255 \
+          --denied-peer-ip=100.64.0.0-100.127.255.255 \
+          --denied-peer-ip=127.0.0.0-127.255.255.255 \
+          --denied-peer-ip=169.254.0.0-169.254.255.255 \
+          --denied-peer-ip=172.16.0.0-172.31.255.255 \
+          --denied-peer-ip=192.168.0.0-192.168.255.255 \
+          --denied-peer-ip=224.0.0.0-255.255.255.255 \
+          --denied-peer-ip=::1 \
+          --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    networks: [turn]
+    read_only: true
+    tmpfs: [/tmp]
+    # The image's turnserver binary carries the file capability to bind low
+    # ports. It binds none here (3478 and up), but the kernel refuses to start
+    # a binary whose file capability it cannot grant, so this one, and only
+    # this one, stays in the bounding set.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
     logging: *logging
 
   # A named Cloudflare Tunnel: a permanent address on a domain of your own.
@@ -200,6 +271,8 @@ networks:
     internal: true
   edge: {}
   admin: {}
+  # The relay alone: it needs the internet and nothing else here.
+  turn: {}
 
 volumes:
   privio-db:

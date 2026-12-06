@@ -15,6 +15,7 @@ const run = promisify(execFile);
  *   init <folder>              create .env, the backup key and the folders
  *   set <folder> <KEY> <value> change one setting in .env
  *   get <folder> <KEY>         print one setting
+ *   turn <folder> <public IPv4> set up the TURN server for calls (turn.env)
  *   backup | verify <name> | restore <name>
  *   import                     copy the old (Render) database here; SOURCE_DATABASE_URL
  */
@@ -75,6 +76,63 @@ export async function init(folder, { keygen = defaultKeygen } = {}) {
   return made;
 }
 
+/**
+ * A public IPv4 address in dotted form, and nothing a TURN server could be
+ * pointed at inside this network: no private, loopback, link-local, shared
+ * (carrier NAT) or multicast range. Those would announce an address the
+ * phones on the internet cannot reach, and calls would fail without a word.
+ */
+export function isPublicIPv4(text) {
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(text ?? '');
+  if (!match) return false;
+  const [a, b] = match.slice(1, 3).map(Number);
+  if (match.slice(1).some((part) => Number(part) > 255 || (part.length > 1 && part.startsWith('0')))) {
+    return false;
+  }
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 168) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  return true;
+}
+
+/** The relay ports, the same on the router, on Windows and in the container. */
+export const TURN_RELAY_PORTS = { min: 49160, max: 49200 };
+
+/**
+ * Writes turn.env: the shared secret the server and the TURN server sign and
+ * check call credentials with, the address the TURN server announces, and
+ * the ICE_SERVERS the server hands to the apps.
+ *
+ * A file of its own rather than lines in .env, so that an installation that
+ * never sets calls up passes the server nothing at all, exactly as before.
+ * The secret is kept when the file is there already: a new one would only
+ * cost the calls that are running.
+ */
+export function setUpTurn(folder, publicIp) {
+  if (!isPublicIPv4(publicIp)) {
+    throw new Error(
+      `"${publicIp}" ist keine öffentliche IPv4-Adresse. Gemeint ist die Adresse deines Internet-Anschlusses `
+        + '(steht in der Router-Oberfläche), nicht die des PCs im Heimnetz.',
+    );
+  }
+  const path = join(folder, 'turn.env');
+  const existing = existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
+  const secret = /^[0-9a-f]{64}$/.test(existing.TURN_SECRET ?? '')
+    ? existing.TURN_SECRET
+    : randomBytes(32).toString('hex');
+  const lines = [
+    '# Written by SETUP-CALLS.bat. Holds a secret: never commit or share it.',
+    `TURN_SECRET=${secret}`,
+    `TURN_PUBLIC_IP=${publicIp}`,
+    `ICE_SERVERS=turn:${publicIp}:3478?transport=udp,turn:${publicIp}:3478?transport=tcp`,
+    '',
+  ];
+  writeFileSync(path, lines.join('\n'), { mode: 0o600 });
+  return { secretKept: secret === existing.TURN_SECRET };
+}
+
 async function defaultKeygen() {
   const { stdout } = await run('age-keygen', [], { timeout: 15_000 });
   return stdout;
@@ -95,6 +153,12 @@ async function main(argv) {
     const chosen = value.length > 0 ? value.join(' ') : (process.env.VALUE ?? '');
     writeFileSync(path, setEnv(readFileSync(path, 'utf8'), key, chosen.trim()), { mode: 0o600 });
     console.log(`${key} gesetzt.`);
+    return;
+  }
+  if (command === 'turn') {
+    const [folder, publicIp] = rest;
+    const { secretKept } = setUpTurn(folder, (publicIp ?? '').trim());
+    console.log(secretKept ? 'Anrufe: Adresse aktualisiert.' : 'Anrufe: TURN-Server eingerichtet.');
     return;
   }
   if (command === 'get') {
@@ -127,7 +191,7 @@ async function main(argv) {
     else await backups.restore(name, say);
     return;
   }
-  throw new Error('Befehle: init <Ordner> | set <Ordner> <NAME> <Wert> | get <Ordner> <NAME> | backup | verify <Datei> | restore <Datei> | import');
+  throw new Error('Befehle: init <Ordner> | set <Ordner> <NAME> <Wert> | get <Ordner> <NAME> | turn <Ordner> <IP> | backup | verify <Datei> | restore <Datei> | import');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
