@@ -24,6 +24,7 @@ import 'new_group_screen.dart';
 import 'private_chats_screen.dart';
 import '../widgets/large_title.dart';
 import '../widgets/empty_glyph.dart';
+import '../widgets/privio_menu.dart';
 
 /// What a search turns the list into: the chats whose name or last line
 /// matched, and then everything that was ever said matching it.
@@ -494,6 +495,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
         return Scaffold(
           appBar: AppBar(
+            leading: MenuButton.maybeOf(context),
             title: const LargeTitle('Privio'),
             // No refresh button. Messages arrive on their own — over the open
             // socket, on a push wake, and on a two-minute fallback poll — so a

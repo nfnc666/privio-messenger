@@ -196,28 +196,26 @@ void main() {
     });
   });
 
-  testWidgets('a tab rises in, and its icon pops as it is chosen', (tester) async {
+  testWidgets('a place chosen from the menu rises in', (tester) async {
     final (state, _) = await signedInApp();
     addTearDown(state.conversations.stop);
     await tester.pumpWidget(PrivioApp(state: state));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(NavShell), findsOneWidget);
 
-    final bar = find.byType(PrivioNavBar);
-    await tester.tap(find.descendant(of: bar, matching: find.text('Contacts')));
+    await tester.tap(find.byKey(const Key('menu-open')).first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('Contacts')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final tabs = find.descendant(of: find.byType(NavShell), matching: find.byType(IndexedStack)).first;
-    final tab = find.ancestor(of: tabs, matching: find.byType(FadeTransition)).first;
-    expect(tester.widget<FadeTransition>(tab).opacity.value, lessThan(1), reason: 'the tab is fading up');
-    final icon = find.descendant(of: bar, matching: find.byType(TweenAnimationBuilder<double>));
-    expect(icon, findsOneWidget, reason: 'only the chosen icon pops');
-    final scale = tester.widget<Transform>(find.descendant(of: icon, matching: find.byType(Transform)).first);
-    expect(scale.transform.entry(0, 0), lessThan(1), reason: 'smaller than it ends');
+    final places = find.descendant(of: find.byType(NavShell), matching: find.byType(IndexedStack)).first;
+    final place = find.ancestor(of: places, matching: find.byType(FadeTransition)).first;
+    expect(tester.widget<FadeTransition>(place).opacity.value, lessThan(1), reason: 'it is fading up');
 
     await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.widget<FadeTransition>(tab).opacity.value, 1);
+    expect(tester.widget<FadeTransition>(place).opacity.value, 1);
   });
 
   Widget welcome() => MaterialApp(

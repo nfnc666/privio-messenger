@@ -140,7 +140,7 @@ eight and adds nothing to the download.
 | --- | --- | --- | --- |
 | Avatar gradients | `widgets/avatar.dart` | Eight pairs, picked on the device from an id it already holds | White initials ≥ 4.5:1 in the middle, ≥ 3:1 at the lightest corner |
 | Glass | `widgets/glass.dart` | Blur 24, the tint at 86 %, a hair of light round it | Over pure white, both label greys still ≥ 4.5:1 |
-| Tab bar | `PrivioNavBar` in `screens/nav_shell.dart` | A pill of glass over the list, the chosen tab in a lit capsule, the unread total on Chats | Clear of the home indicator; what a tab pins to its bottom edge is lifted above it (`floatingBarHeight`) |
+| Menu | `PrivioMenu` in `widgets/privio_menu.dart` | A drawer from the left, the shape Wickr Me had: the account at the top, then Chats, Channels, Calls, Contacts and Settings as a list, the unread total on Chats. Replaced the floating tab bar | Every place has the menu button; a screen opened from somewhere else has a back arrow instead |
 | Ambient light | `AmbientGlow` | The accent, from the corner the titles sit in, over the five tabs | Under a tenth of the accent at its brightest |
 | Chat wallpaper | `ChatWallpaper` | Two lights and a lattice of dots, painted | The lattice at 4 % |
 | Bubbles | `widgets/message_bubble.dart` | Outgoing lit from the top left (`bubbleOutgoingLit` → `bubbleOutgoing`); incoming edged; a soft shadow | White text and the time ≥ 4.5:1 on the lit corner of all eight accents |
@@ -260,8 +260,9 @@ introducing anything new.
 
 ### Navigation bar
 
-The bar itself is `PrivioNavBar`, a floating pill of glass — see "Depth". It
-is not a `BottomNavigationBar`: that one is a slab the width of the screen.
+There is no bar. The places are in `PrivioMenu`, a drawer — see "Depth". A
+row of tabs holds five things and then has to hide the sixth; a list holds as
+many as there are, under the account they belong to.
 
 The mockups show four tabs — Chats, Calls, Contacts, Account. The brief lists
 five, with Channels second. All five ship: Channels and Calls were planned as

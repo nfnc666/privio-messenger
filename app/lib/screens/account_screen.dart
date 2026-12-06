@@ -20,6 +20,7 @@ import 'invite_screen.dart';
 import 'settings_screen.dart';
 import '../widgets/large_title.dart';
 import '../media/picked_file.dart';
+import '../widgets/privio_menu.dart';
 
 /// Screen 9: the account overview.
 class AccountScreen extends StatefulWidget {
@@ -101,7 +102,10 @@ class _AccountScreenState extends State<AccountScreen> {
       // Settings is a row below the profile now, not a gear in this bar:
       // a small icon in a corner was where most of the app's options were
       // hiding, and nothing on the screen said they were there.
-      appBar: AppBar(title: LargeTitle(text.navAccount)),
+      appBar: AppBar(
+        leading: MenuButton.maybeOf(context),
+        title: LargeTitle(text.navAccount),
+      ),
       body: ListView(
         children: [
           const SizedBox(height: PrivioSpacing.lg),

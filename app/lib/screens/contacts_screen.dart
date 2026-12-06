@@ -19,6 +19,7 @@ import 'chat_screen.dart';
 import '../widgets/glass.dart';
 import '../widgets/large_title.dart';
 import '../widgets/empty_glyph.dart';
+import '../widgets/privio_menu.dart';
 
 /// Contacts, addressed by username rather than phone number.
 class ContactsScreen extends StatefulWidget {
@@ -114,7 +115,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
             // back to, so it is only supplied when there is.
             leading: Navigator.of(context).canPop()
                 ? const PrivioBackButton()
-                : null,
+                : MenuButton.maybeOf(context),
             title: LargeTitle(AppText.of(context).contactsTitle),
           ),
           // Lifted clear of whatever floats over the bottom of this screen.

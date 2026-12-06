@@ -9,6 +9,7 @@ import 'package:privio/models/models.dart';
 import 'package:privio/screens/auth_screen.dart';
 import 'package:privio/screens/chat_screen.dart';
 import 'package:privio/screens/nav_shell.dart';
+import 'package:privio/screens/settings_screen.dart';
 import 'package:privio/screens/welcome_screen.dart';
 import 'package:privio/theme/accent.dart';
 import 'package:privio/theme/privio_colors.dart';
@@ -20,11 +21,12 @@ import 'package:privio/widgets/empty_glyph.dart';
 import 'package:privio/widgets/glass.dart';
 import 'package:privio/widgets/large_title.dart';
 import 'package:privio/widgets/message_bubble.dart';
+import 'package:privio/widgets/privio_menu.dart';
 
 import 'widget_test.dart' show quietServices;
 
 /// The look that came from setting Privio beside the other messengers: colour
-/// in the avatars, a tab bar of glass floating over the lists, bubbles with a
+/// in the avatars, a menu with the account at the top of it, bubbles with a
 /// surface, a conversation written on something, and light on the black.
 ///
 /// Every one of those is a way to make text harder to read, so most of this
@@ -226,9 +228,14 @@ void main() {
     });
   });
 
-  group('the tab bar', () {
-    testWidgets('floats over the list, says how much is waiting, and ticks when a tab changes',
-        (tester) async {
+  group('the menu', () {
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('menu-open')).first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('lists everywhere there is to go under the account it belongs to', (tester) async {
       final haptics = <String?>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments as String?);
@@ -246,50 +253,81 @@ void main() {
         ..append('acc-jonas', _m('c', DateTime(2026, 12, 6, 9, 2), from: 'acc-jonas'));
       await _show(tester, state, const NavShell());
 
-      final bar = find.byType(PrivioNavBar);
-      expect(bar, findsOneWidget);
-      expect(find.descendant(of: bar, matching: find.byType(Glass)), findsOneWidget);
-      final barBox = tester.getRect(find.descendant(of: bar, matching: find.byType(Glass)));
-      expect(barBox.left, greaterThan(0), reason: 'a pill, not a slab the width of the screen');
-      expect(barBox.right, lessThan(390));
-      expect(barBox.bottom, lessThanOrEqualTo(844 - 34), reason: 'clear of the home indicator');
+      // No row of tabs: the places are in the menu.
+      expect(find.byType(BottomNavigationBar), findsNothing);
+      expect(find.byType(PrivioMenu), findsNothing, reason: 'closed until asked for');
+      await open(tester);
 
-      // Three messages waiting, counted on the Chats tab.
-      expect(find.descendant(of: bar, matching: find.text('3')), findsOneWidget);
-
-      // The list runs on under the bar.
-      expect(tester.getRect(find.byType(RefreshIndicator)).bottom, greaterThan(barBox.top));
+      final menu = find.byType(PrivioMenu);
+      expect(menu, findsOneWidget);
+      for (final place in ['Chats', 'Channels', 'Calls', 'Contacts', 'Settings']) {
+        expect(find.descendant(of: menu, matching: find.text(place)), findsOneWidget, reason: place);
+      }
+      // The account at the top, above the first of them.
+      expect(
+        tester.getCenter(find.byKey(const Key('menu-profile'))).dy,
+        lessThan(tester.getCenter(find.byKey(const Key('menu-entry-0'))).dy),
+      );
+      // Three messages waiting, said on the row they are waiting in.
+      expect(
+        find.descendant(of: find.byKey(const Key('menu-entry-0')), matching: find.text('3')),
+        findsOneWidget,
+      );
 
       expect(haptics, isEmpty);
-      await tester.tap(find.descendant(of: bar, matching: find.text('Contacts')));
+      await tester.tap(find.descendant(of: menu, matching: find.text('Contacts')));
+      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(haptics, ['HapticFeedbackType.selectionClick']);
+      expect(find.byType(PrivioMenu), findsNothing, reason: 'choosing a place closes the menu');
       expect(find.widgetWithText(LargeTitle, 'Contacts'), findsOneWidget);
 
-      // What the Contacts tab pins to its own bottom edge is not under the bar.
+      // What the Contacts screen pins to its bottom edge is on the screen.
       final add = tester.getRect(find.byType(FloatingActionButton));
-      expect(add.bottom, lessThanOrEqualTo(barBox.top), reason: 'the add button is hidden by the bar');
+      expect(add.bottom, lessThanOrEqualTo(844 - 34));
 
-      // The same tab again is not a change.
-      await tester.tap(find.descendant(of: bar, matching: find.text('Contacts')));
+      // Every place has the way back to the menu.
+      expect(find.byKey(const Key('menu-open')).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the account opens from the top of it, and settings from the bottom', (tester) async {
+      final state = await _account(tester);
+      await _show(tester, state, const NavShell());
+      await open(tester);
+      await tester.tap(find.byKey(const Key('menu-profile')));
+      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(haptics.length, 1);
+      expect(find.widgetWithText(LargeTitle, 'Account'), findsOneWidget);
+
+      await open(tester);
+      await tester.tap(find.byKey(const Key('menu-settings')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(SettingsScreen), findsOneWidget);
     });
 
     testWidgets('nothing waiting draws no count', (tester) async {
       final state = await _account(tester);
       await _show(tester, state, const NavShell());
-      expect(
-        find.descendant(of: find.byType(PrivioNavBar), matching: find.text('0')),
-        findsNothing,
-      );
+      await open(tester);
+      expect(find.descendant(of: find.byType(PrivioMenu), matching: find.text('0')), findsNothing);
+    });
+
+    testWidgets('a screen opened from somewhere else has a way back, not a menu', (tester) async {
+      final state = await _account(tester);
+      await _show(tester, state, const ChatScreen(accountId: 'acc-me', title: 'Saved'));
+      expect(find.byKey(const Key('menu-open')), findsNothing);
     });
   });
 
   testWidgets('an empty list is lit rather than greyed out', (tester) async {
     final state = await _account(tester);
     await _show(tester, state, const NavShell());
-    await tester.tap(find.descendant(of: find.byType(PrivioNavBar), matching: find.text('Calls')));
+    await tester.tap(find.byKey(const Key('menu-open')).first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.descendant(of: find.byType(PrivioMenu), matching: find.text('Calls')));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(EmptyGlyph), findsWidgets);
   });

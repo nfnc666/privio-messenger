@@ -16,6 +16,7 @@ import 'channel_feed_screen.dart';
 import 'new_channel_screen.dart';
 import '../widgets/large_title.dart';
 import '../widgets/empty_glyph.dart';
+import '../widgets/privio_menu.dart';
 
 /// The Channels tab: what you follow, and what there is to find.
 ///
@@ -114,6 +115,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> with SingleTickerProvid
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
+            leading: MenuButton.maybeOf(context),
             title: LargeTitle(text.navChannels),
             actions: [
               IconButton(

@@ -8,6 +8,7 @@ import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/large_title.dart';
 import '../widgets/empty_glyph.dart';
+import '../widgets/privio_menu.dart';
 
 /// Screen 7: calls.
 ///
@@ -40,6 +41,7 @@ class _CallsScreenState extends State<CallsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: MenuButton.maybeOf(context),
         title: LargeTitle(text.navCalls),
         actions: [
           ListenableBuilder(
