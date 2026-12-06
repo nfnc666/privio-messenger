@@ -723,6 +723,25 @@ class ConversationController extends ChangeNotifier {
     return !conversation.messages.any((message) => message.isMine);
   }
 
+  /// Deletes a one-to-one chat from this device: every message in it, its
+  /// pin, its marks, its timer setting. Returns whether there was one.
+  ///
+  /// This device only. Nothing is sent: the other person keeps their copy and
+  /// is not told, and a message they send afterwards starts a new chat. The
+  /// archive is rewritten without it, so it does not come back after a
+  /// restart. Not for Saved, which is a place rather than a conversation, and
+  /// not for a group, where leaving is the honest action and has its own row.
+  bool deleteChat(String conversationId) {
+    if (isSaved(conversationId)) return false;
+    final conversation = _services.store.conversationWith(conversationId);
+    if (conversation == null || conversation.isGroup) return false;
+    _services.store.removeConversation(conversationId);
+    _typingSentAt.remove(conversationId);
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
   /// Accepts a request by adding its sender to the contacts. Returns whether
   /// that worked; on failure [failure] says why.
   Future<bool> acceptRequest(String conversationId) async {

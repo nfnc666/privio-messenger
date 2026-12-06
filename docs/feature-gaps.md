@@ -93,6 +93,21 @@ a random ID, no address-book upload, no plaintext exception for bots.
 - **Tests:** `app/test/contact_requests_test.dart`. Every rule above was broken
   on purpose once and the matching test went red.
 
+## Deleting a chat
+
+- **Where:** a long press on a one-to-one chat in the chat list, last and in
+  red: *Delete chat*, with the note "Only on this device. They keep their copy
+  and are not told." It asks once more before anything happens.
+- **What it does:** every message, the pin, the marks and the timer setting go
+  from this device, and the encrypted archive is rewritten without them, so
+  the chat does not come back after a restart. Nothing is sent. A message the
+  other person sends afterwards starts a new chat.
+- **Not offered** for Saved (a place, not a conversation) or a group (leaving
+  is the honest action, and has its own row on the group's page).
+- **Server:** unchanged, and never told.
+- **Tests:** `app/test/delete_chat_test.dart`. Every rule above was broken on
+  purpose once and the matching test went red.
+
 ## Reading in an open chat
 
 - **Was:** a chat was marked read by a tap on its row in the chat list and by

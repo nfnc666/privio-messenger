@@ -1706,6 +1706,26 @@ class AppTextEs extends AppText {
       'Oculto hasta que se introduzca tu código de chats privados. Solo en este dispositivo.';
 
   @override
+  String get chatsDeleteChat => 'Eliminar chat';
+
+  @override
+  String get chatsDeleteChatNote =>
+      'Solo en este dispositivo. La otra persona conserva su copia y no se entera.';
+
+  @override
+  String chatsDeleteChatTitle(String name) {
+    return '¿Eliminar el chat con $name?';
+  }
+
+  @override
+  String chatsDeleteChatBody(String name) {
+    return 'Todos sus mensajes se eliminan de este dispositivo de forma definitiva. $name conserva su copia y no se entera. Tu copia de seguridad conserva lo que ya contiene hasta que la siguiente la sustituya.';
+  }
+
+  @override
+  String get chatsChatDeleted => 'Chat eliminado.';
+
+  @override
   String get chatsMakeOrdinary => 'Quitar de los chats privados';
 
   @override

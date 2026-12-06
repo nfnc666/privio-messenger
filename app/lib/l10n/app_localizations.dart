@@ -2917,6 +2917,36 @@ abstract class AppText {
   /// **'Hidden until your private-chats code is entered. Only on this device.'**
   String get chatsMakePrivateNote;
 
+  /// No description provided for @chatsDeleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get chatsDeleteChat;
+
+  /// No description provided for @chatsDeleteChatNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this device. They keep their copy and are not told.'**
+  String get chatsDeleteChatNote;
+
+  /// No description provided for @chatsDeleteChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the chat with {name}?'**
+  String chatsDeleteChatTitle(String name);
+
+  /// No description provided for @chatsDeleteChatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every message in it is removed from this device, for good. {name} keeps their copy and is not told. Your backup keeps what it already holds until the next one replaces it.'**
+  String chatsDeleteChatBody(String name);
+
+  /// No description provided for @chatsChatDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat deleted.'**
+  String get chatsChatDeleted;
+
   /// No description provided for @chatsMakeOrdinary.
   ///
   /// In en, this message translates to:

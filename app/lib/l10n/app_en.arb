@@ -750,6 +750,25 @@
   "chatsHidePrivate": "Hide private chats",
   "chatsMakePrivate": "Make private",
   "chatsMakePrivateNote": "Hidden until your private-chats code is entered. Only on this device.",
+  "chatsDeleteChat": "Delete chat",
+  "chatsDeleteChatNote": "Only on this device. They keep their copy and are not told.",
+  "chatsDeleteChatTitle": "Delete the chat with {name}?",
+  "@chatsDeleteChatTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsDeleteChatBody": "Every message in it is removed from this device, for good. {name} keeps their copy and is not told. Your backup keeps what it already holds until the next one replaces it.",
+  "@chatsDeleteChatBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsChatDeleted": "Chat deleted.",
   "chatsMakeOrdinary": "Remove from private chats",
   "chatsMadePrivate": "Moved to private chats.",
   "chatsPrivateLabel": "Private chat",

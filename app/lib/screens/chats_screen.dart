@@ -358,6 +358,16 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 subtitle: Text(chat.isPrivate ? text.chatsMarkNote : text.chatsMakePrivateNote),
                 onTap: () => Navigator.of(sheetContext).pop('private'),
               ),
+            // Last, and red: the one thing here that cannot be taken back.
+            // One-to-one chats only — a group is left, not deleted, and Saved
+            // is a place, not a chat.
+            if (!chat.isSaved && !chat.isGroup)
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: PrivioColors.danger),
+                title: Text(text.chatsDeleteChat, style: const TextStyle(color: PrivioColors.danger)),
+                subtitle: Text(text.chatsDeleteChatNote),
+                onTap: () => Navigator.of(sheetContext).pop('delete'),
+              ),
             const SizedBox(height: PrivioSpacing.sm),
           ],
         ),
@@ -372,6 +382,36 @@ class _ChatsScreenState extends State<ChatsScreen> {
         state.conversations.setMarkedUnread(chat.id, marked: !chat.markedUnread);
       case 'private' when context.mounted:
         await _togglePrivate(context, state, chat);
+      case 'delete' when context.mounted:
+        await _deleteChat(context, state, chat);
+    }
+  }
+
+  /// Deletes a one-to-one chat from this device, after asking.
+  Future<void> _deleteChat(BuildContext context, AppState state, ChatSummary chat) async {
+    final text = AppText.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: PrivioColors.surface,
+        title: Text(text.chatsDeleteChatTitle(chat.title)),
+        content: Text(text.chatsDeleteChatBody(chat.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(text.commonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: PrivioColors.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(text.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (!(yes ?? false) || !context.mounted) return;
+    if (state.conversations.deleteChat(chat.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text.chatsChatDeleted)));
     }
   }
 

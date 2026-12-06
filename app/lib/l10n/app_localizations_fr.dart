@@ -1709,6 +1709,26 @@ class AppTextFr extends AppText {
       'Masquée jusqu\'à la saisie de votre code des discussions privées. Uniquement sur cet appareil.';
 
   @override
+  String get chatsDeleteChat => 'Supprimer la discussion';
+
+  @override
+  String get chatsDeleteChatNote =>
+      'Uniquement sur cet appareil. L’autre personne garde sa copie et n’est pas prévenue.';
+
+  @override
+  String chatsDeleteChatTitle(String name) {
+    return 'Supprimer la discussion avec $name ?';
+  }
+
+  @override
+  String chatsDeleteChatBody(String name) {
+    return 'Tous ses messages sont définitivement supprimés de cet appareil. $name garde sa copie et n’est pas prévenu·e. Votre sauvegarde garde ce qu’elle contient jusqu’à la suivante.';
+  }
+
+  @override
+  String get chatsChatDeleted => 'Discussion supprimée.';
+
+  @override
   String get chatsMakeOrdinary => 'Retirer des discussions privées';
 
   @override
