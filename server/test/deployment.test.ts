@@ -65,6 +65,18 @@ describe('deployment safety', () => {
       assert.ok(warnings.some((w) => w.includes('REDIS_URL')));
     });
 
+    it('warns while it would believe an address a client wrote itself', () => {
+      const unset = productionEnv();
+      assert.ok(
+        configWarnings(loadConfig(unset), unset).some((w) => w.includes('TRUSTED_PROXIES')),
+      );
+      const named = productionEnv({ TRUSTED_PROXIES: 'uniquelocal' });
+      assert.ok(
+        !configWarnings(loadConfig(named), named).some((w) => w.includes('TRUSTED_PROXIES')),
+      );
+      assert.equal(loadConfig(named).TRUSTED_PROXIES, 'uniquelocal');
+    });
+
     it('warns about nothing outside production', () => {
       assert.deepEqual(configWarnings(loadConfig({} as NodeJS.ProcessEnv), {} as NodeJS.ProcessEnv), []);
     });
