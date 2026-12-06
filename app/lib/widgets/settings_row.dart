@@ -147,7 +147,7 @@ class SettingsRow extends StatelessWidget {
   }
 }
 
-/// A grouped card of [SettingsRow]s with hairline separators.
+/// A group of [SettingsRow]s under a heading: a flat list with hairlines.
 class SettingsSection extends StatelessWidget {
   const SettingsSection({required this.children, super.key, this.caption});
 
@@ -172,29 +172,22 @@ class SettingsSection extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 0.8),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.gutter),
-          // A Material rather than a coloured box: a row's tap ripple is
-          // painted on the nearest Material, and under a coloured box it was
-          // painted behind the box — every row in every section gave no
-          // feedback at all when tapped.
-          child: Material(
-            color: PrivioColors.surface,
-            // A hair of light round the card: on true black a panel one shade
-            // up has no edge to speak of, and the line is what makes it one.
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(PrivioRadius.card),
-              side: BorderSide(color: PrivioColors.cardEdge),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const Divider(indent: PrivioSpacing.lg),
-                  children[i],
-                ],
+        // A flat list from edge to edge, the way Wickr Me laid its settings
+        // out: rows under a heading, a hairline between them, no card round
+        // them. A Material all the same — a row's tap ripple is painted on
+        // the nearest one, and without one of its own every row here gave no
+        // feedback at all when tapped.
+        Material(
+          color: PrivioColors.background,
+          child: Column(
+            children: [
+              const Divider(height: 1, color: PrivioColors.cardEdge),
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: PrivioSpacing.lg, color: PrivioColors.cardEdge),
+                children[i],
               ],
-            ),
+              const Divider(height: 1, color: PrivioColors.cardEdge),
+            ],
           ),
         ),
       ],

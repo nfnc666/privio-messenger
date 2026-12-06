@@ -422,20 +422,16 @@ class _AddressCard extends StatelessWidget {
     final theme = Theme.of(context);
     final text = AppText.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.gutter),
-      child: Container(
-        padding: const EdgeInsets.all(PrivioSpacing.lg),
-        decoration: BoxDecoration(
-          // Your address, on a panel lit in your own colour: the one card on
-          // this screen that is about how other people reach you.
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [context.accents.surface, PrivioColors.surface],
-          ),
-          borderRadius: const BorderRadius.all(PrivioRadius.card),
-          border: Border.all(color: context.accents.accent.withValues(alpha: 0.22)),
+    // Part of the same flat list as everything under it, between two
+    // hairlines — not a card of its own.
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border.symmetric(horizontal: BorderSide(color: PrivioColors.cardEdge)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PrivioSpacing.lg,
+          vertical: PrivioSpacing.lg,
         ),
         child: Column(
           children: [

@@ -82,7 +82,13 @@ void main() {
 
     final row = find.byType(InkWell).first;
     final surface = find.ancestor(of: row, matching: find.byType(Material)).first;
-    expect(tester.widget<Material>(surface).color, PrivioColors.surface,
-        reason: 'the ripple is painted on the section, not behind it');
+    // The section is a flat list now and has the screen's own colour, so the
+    // colour no longer tells the two apart: what matters is that the Material
+    // the ripple lands on belongs to the section.
+    expect(
+      find.descendant(of: find.byType(SettingsSection), matching: find.byWidget(tester.widget(surface))),
+      findsOneWidget,
+      reason: 'the ripple is painted on the section, not behind it',
+    );
   });
 }
