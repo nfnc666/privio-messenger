@@ -192,6 +192,20 @@ class PrivioMenu extends StatelessWidget {
                           );
                         },
                       ),
+                      // Only where there is a lock to put on. One tap and the
+                      // code is asked for again — for handing the phone to
+                      // somebody, or putting it down somewhere.
+                      if (state.screenLockSet)
+                        _MenuRow(
+                          key: const Key('menu-lock'),
+                          label: text.menuLockNow,
+                          icon: Icons.lock_outline_rounded,
+                          selected: false,
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            state.lock();
+                          },
+                        ),
                     ],
                   ),
                 ),

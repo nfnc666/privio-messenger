@@ -2624,5 +2624,6 @@
   "viewOnceNoteDetects": "This phone cannot block a screenshot. During a screen recording or mirroring, the photo is covered.",
   "viewOnceNoteNone": "Screenshots cannot be blocked on this device.",
   "viewOnceGone": "It is already deleted from this device. Once you close this, it is gone.",
-  "savedViewOnceRefused": "A photo meant to be viewed once cannot be saved."
+  "savedViewOnceRefused": "A photo meant to be viewed once cannot be saved.",
+  "menuLockNow": "Lock now"
 }

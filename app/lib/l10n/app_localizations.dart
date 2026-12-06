@@ -9306,6 +9306,12 @@ abstract class AppText {
   /// In en, this message translates to:
   /// **'A photo meant to be viewed once cannot be saved.'**
   String get savedViewOnceRefused;
+
+  /// No description provided for @menuLockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get menuLockNow;
 }
 
 class _AppTextDelegate extends LocalizationsDelegate<AppText> {

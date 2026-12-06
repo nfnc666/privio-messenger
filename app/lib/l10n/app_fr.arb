@@ -1596,5 +1596,6 @@
   "viewOnceNoteDetects": "Ce téléphone ne peut pas bloquer une capture d’écran. Pendant un enregistrement ou une recopie de l’écran, la photo est masquée.",
   "viewOnceNoteNone": "Sur cet appareil, les captures d’écran ne peuvent pas être bloquées.",
   "viewOnceGone": "Elle est déjà supprimée de cet appareil. Dès que vous fermez, elle disparaît.",
-  "savedViewOnceRefused": "Une photo à voir une seule fois ne peut pas être enregistrée."
+  "savedViewOnceRefused": "Une photo à voir une seule fois ne peut pas être enregistrée.",
+  "menuLockNow": "Verrouiller maintenant"
 }

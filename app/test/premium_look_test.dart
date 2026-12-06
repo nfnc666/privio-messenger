@@ -25,6 +25,7 @@ import 'package:privio/widgets/large_title.dart';
 import 'package:privio/widgets/message_bubble.dart';
 import 'package:privio/widgets/privio_menu.dart';
 
+import 'duress_test.dart' show armedDevice;
 import 'widget_test.dart' show quietServices;
 
 /// The look that came from setting Privio beside the other messengers: colour
@@ -314,6 +315,28 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(SettingsScreen), findsOneWidget);
+    });
+
+    testWidgets('locks the app from the menu, where there is a lock to put on', (tester) async {
+      // Signed in, and with a code: a phone that has something to lock.
+      final device = await tester.runAsync(armedDevice);
+      final state = device!.state;
+      addTearDown(() => state.conversations.stop());
+      await tester.runAsync(() => state.unlockWithPasscode('1234'));
+      expect(state.stage, AppStage.ready);
+      await _show(tester, state, const NavShell());
+      await open(tester);
+      await tester.tap(find.byKey(const Key('menu-lock')));
+      await tester.pump();
+      expect(state.stage, AppStage.locked);
+    });
+
+    testWidgets('and offers no lock where no code is set', (tester) async {
+      final state = await _account(tester);
+      await _show(tester, state, const NavShell());
+      await open(tester);
+      expect(find.byType(PrivioMenu), findsOneWidget);
+      expect(find.byKey(const Key('menu-lock')), findsNothing);
     });
 
     testWidgets('nothing waiting draws no count', (tester) async {

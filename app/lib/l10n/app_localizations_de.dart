@@ -5525,4 +5525,7 @@ class AppTextDe extends AppText {
   @override
   String get savedViewOnceRefused =>
       'Ein Foto zum einmaligen Ansehen lässt sich nicht speichern.';
+
+  @override
+  String get menuLockNow => 'Jetzt sperren';
 }

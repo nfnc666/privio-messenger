@@ -5524,4 +5524,7 @@ class AppTextFr extends AppText {
   @override
   String get savedViewOnceRefused =>
       'Une photo à voir une seule fois ne peut pas être enregistrée.';
+
+  @override
+  String get menuLockNow => 'Verrouiller maintenant';
 }

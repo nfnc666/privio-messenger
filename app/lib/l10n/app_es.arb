@@ -1596,5 +1596,6 @@
   "viewOnceNoteDetects": "Este teléfono no puede bloquear una captura. Mientras se graba o se duplica la pantalla, la foto queda tapada.",
   "viewOnceNoteNone": "En este dispositivo no se pueden bloquear las capturas.",
   "viewOnceGone": "Ya se ha borrado de este dispositivo. En cuanto cierres, desaparece.",
-  "savedViewOnceRefused": "Una foto para ver una vez no se puede guardar."
+  "savedViewOnceRefused": "Una foto para ver una vez no se puede guardar.",
+  "menuLockNow": "Bloquear ahora"
 }

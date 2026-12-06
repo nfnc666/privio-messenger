@@ -5473,4 +5473,7 @@ class AppTextEn extends AppText {
   @override
   String get savedViewOnceRefused =>
       'A photo meant to be viewed once cannot be saved.';
+
+  @override
+  String get menuLockNow => 'Lock now';
 }

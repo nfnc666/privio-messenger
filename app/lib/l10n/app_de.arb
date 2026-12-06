@@ -1596,5 +1596,6 @@
   "viewOnceNoteDetects": "Dieses Telefon kann ein Bildschirmfoto nicht verhindern. Während einer Bildschirmaufnahme oder Spiegelung wird das Foto verdeckt.",
   "viewOnceNoteNone": "Auf diesem Gerät lassen sich Bildschirmfotos nicht sperren.",
   "viewOnceGone": "Auf diesem Gerät ist es schon gelöscht. Sobald du das schließt, ist es weg.",
-  "savedViewOnceRefused": "Ein Foto zum einmaligen Ansehen lässt sich nicht speichern."
+  "savedViewOnceRefused": "Ein Foto zum einmaligen Ansehen lässt sich nicht speichern.",
+  "menuLockNow": "Jetzt sperren"
 }
