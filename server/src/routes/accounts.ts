@@ -86,6 +86,9 @@ const privacySchema = z.object({
   // Who may read the profile status. Its own key, never `lastSeen` — see
   // `services/status.ts`.
   profileStatus: z.enum(['everyone', 'contacts', 'nobody']).optional(),
+  // Who may read the display name. Hidden, the account is its `@username`
+  // to that reader — see `displayNameFor`.
+  displayName: z.enum(['everyone', 'contacts', 'nobody']).optional(),
   /**
    * The account's default disappearing-message timer, in seconds, or null for
    * off.

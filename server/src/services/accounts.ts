@@ -30,6 +30,8 @@ export interface PrivacySettings {
   readReceipts?: boolean;
   typingIndicators?: boolean;
   whoCanAddMeToGroups?: 'everyone' | 'contacts';
+  /** Who may read the display name. Absent means `everyone`. See `displayNameFor`. */
+  displayName?: 'everyone' | 'contacts' | 'nobody';
   /**
    * Who may read the profile status.
    *

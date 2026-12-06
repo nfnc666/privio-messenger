@@ -1,3 +1,4 @@
+import { displayNameFor } from '../services/display_name.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db/pool.js';
@@ -370,7 +371,12 @@ export function phoneRoutes(sms: SmsSender): FastifyPluginAsync {
             blinded: Buffer.from(row.discovery_hash as Buffer).toString('base64'),
             id: row.id,
             username: row.username,
-            displayName: row.display_name,
+            // Found by a phone number is found by a stranger until proven
+            // otherwise: the name is given only if it is given to everyone.
+            displayName: displayNameFor(
+              { privacy: row.privacy, display_name: row.display_name as string | null },
+              false,
+            ),
             avatarMediaId: row.avatar_media_id,
             avatarUpdatedAt: (row.avatar_updated_at as Date | null)?.toISOString() ?? null,
             lastSeenAt: lastSeenFor(

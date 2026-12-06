@@ -1,3 +1,4 @@
+import { displayNameFor } from '../services/display_name.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
@@ -22,18 +23,30 @@ const MAX_MEMBERS = 512;
 /// `services/group_membership.ts`.
 const requireMembership = requireGroupMembership;
 
-async function membersOf(groupId: string) {
+async function membersOf(groupId: string, viewerId: string) {
+  // `knows`: whether each member has the viewer in their own address book,
+  // which is what "contacts" means for who may read a display name.
   const { rows } = await pool.query(
-    `SELECT a.id, a.username, a.display_name, m.role, m.added_at
+    `SELECT a.id, a.username, a.display_name, a.privacy, m.role, m.added_at,
+            (a.id = $2 OR EXISTS (
+               SELECT 1 FROM contacts c
+                WHERE c.account_id = a.id AND c.contact_account_id = $2)) AS knows
      FROM group_members m JOIN accounts a ON a.id = m.account_id
      WHERE m.group_id = $1 AND a.deleted_at IS NULL
      ORDER BY m.added_at ASC`,
-    [groupId],
+    [groupId, viewerId],
   );
   return rows.map((r) => ({
     id: r.id,
     username: r.username,
-    displayName: r.display_name,
+    // Being in a group together is not being in somebody's address book.
+    displayName:
+      r.id === viewerId
+        ? (r.display_name as string | null)
+        : displayNameFor(
+            { privacy: r.privacy, display_name: r.display_name as string | null },
+            r.knows as boolean,
+          ),
     role: r.role,
     addedAt: (r.added_at as Date).toISOString(),
   }));
@@ -105,7 +118,7 @@ const groupRoutes = (bus: DeliveryBus): FastifyPluginAsync => async (app) => {
     return {
       id: groupId,
       inviteCode: codeRows[0]!.invite_code,
-      members: await membersOf(groupId),
+      members: await membersOf(groupId, accountId),
     };
   });
 
@@ -158,7 +171,7 @@ const groupRoutes = (bus: DeliveryBus): FastifyPluginAsync => async (app) => {
       avatarMediaId: group.avatar_media_id ?? null,
       avatarUpdatedAt: (group.avatar_updated_at as Date | null)?.toISOString() ?? null,
       createdAt: (group.created_at as Date).toISOString(),
-      members: await membersOf(params.id),
+      members: await membersOf(params.id, accountId),
     };
   });
 
@@ -329,7 +342,7 @@ const groupRoutes = (bus: DeliveryBus): FastifyPluginAsync => async (app) => {
        RETURNING account_id`,
       [params.id, body.memberIds, accountId],
     );
-    return { added: rows.map((r) => r.account_id), members: await membersOf(params.id) };
+    return { added: rows.map((r) => r.account_id), members: await membersOf(params.id, accountId) };
   });
 
   /** Admins remove anyone; members can always remove themselves (leave). */
@@ -468,7 +481,7 @@ const groupRoutes = (bus: DeliveryBus): FastifyPluginAsync => async (app) => {
     );
     await recordKeyRequest('group', params.id, accountId, deviceId);
     await wakeKeyHolders(bus, 'group', params.id, deviceId);
-    return { joined: (rowCount ?? 0) > 0, members: await membersOf(params.id) };
+    return { joined: (rowCount ?? 0) > 0, members: await membersOf(params.id, accountId) };
   });
 
   // --- Key delivery ---------------------------------------------------------

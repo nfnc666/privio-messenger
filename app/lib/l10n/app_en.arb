@@ -1188,6 +1188,8 @@
   "privacyProfileStatusEveryone": "Everyone",
   "privacyProfileStatusContacts": "My contacts",
   "privacyProfileStatusNobody": "Nobody",
+  "privacyDisplayName": "Display name",
+  "privacyDisplayNameNote": "Hidden, people see only your @username.",
   "accountId": "Account ID",
   "accountLogOut": "Log Out",
   "accountLogOutQuestion": "Log out?",

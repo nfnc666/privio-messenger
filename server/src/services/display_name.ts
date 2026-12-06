@@ -72,3 +72,29 @@ export function cleanDisplayName(value: string): string | null {
 export function isTooLong(value: string): boolean {
   return visibleLength(value) > DISPLAY_NAME_LIMIT;
 }
+
+/**
+ * The name [viewer] is shown for somebody, which may be none.
+ *
+ * An account decides who reads its display name: everyone, only the people in
+ * its own address book, or nobody. Hidden, the answer is null — and null is
+ * what an account with no display name answers too, so being hidden cannot be
+ * told from never having set one. The app then draws the `@username`, which
+ * is what it does for anybody without a name.
+ *
+ * `contacts` means the *owner's* address book, as it does for last-seen and
+ * the status: adding somebody must not entitle you to read their name.
+ *
+ * This is Privio's form of an incognito profile. A stranger who learns the
+ * username learns the username; who is behind it is for the people its owner
+ * chose.
+ */
+export function displayNameFor(
+  target: { privacy?: { displayName?: string } | null; display_name: string | null },
+  viewerIsContactOfTarget: boolean,
+): string | null {
+  const setting = target.privacy?.displayName ?? 'everyone';
+  if (setting === 'nobody') return null;
+  if (setting === 'contacts' && !viewerIsContactOfTarget) return null;
+  return target.display_name;
+}

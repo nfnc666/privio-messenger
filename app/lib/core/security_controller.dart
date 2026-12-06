@@ -105,6 +105,7 @@ class SecurityController extends ChangeNotifier {
   bool _duressCodeSet = false;
   String _lastSeen = 'everyone';
   String _profileStatus = 'everyone';
+  String _displayNameVisibility = 'everyone';
   List<BlockedUser>? _blocked;
   bool _busy = false;
   Failure? _failure;
@@ -123,6 +124,11 @@ class SecurityController extends ChangeNotifier {
   /// you wrote for your friends are different decisions, and one switch for
   /// both would silently make the second one for you.
   String get profileStatus => _profileStatus;
+
+  /// Who may read the display name: `everyone`, `contacts` or `nobody`.
+  /// Hidden, this account is its `@username` to that reader, exactly as an
+  /// account that never set a name is.
+  String get displayNameVisibility => _displayNameVisibility;
 
   /// The whole privacy object from the last read, so a screen that needs the
   /// messaging switches as well does not have to ask for the account twice.
@@ -184,6 +190,7 @@ class SecurityController extends ChangeNotifier {
       // published it, so defaulting it to hidden would make the feature do
       // nothing for everyone who never opens this screen.
       _profileStatus = privacy['profileStatus'] as String? ?? 'everyone';
+      _displayNameVisibility = privacy['displayName'] as String? ?? 'everyone';
       _failure = null;
       // The blocked count belongs to the same screen, and a row that says
       // nothing until you open it is only marginally better than one that
@@ -195,6 +202,20 @@ class SecurityController extends ChangeNotifier {
       _failure = Failure.reaching(error, FailureKind.unreachable);
     }
     notifyListeners();
+  }
+
+  Future<void> setDisplayNameVisibility(String value) async {
+    if (!profileStatusChoices.contains(value)) return;
+    final previous = _displayNameVisibility;
+    _displayNameVisibility = value;
+    notifyListeners();
+    try {
+      await _api.updatePrivacy({'displayName': value});
+    } on Object {
+      _displayNameVisibility = previous;
+      _failure = const Failure(FailureKind.couldNotSave);
+      notifyListeners();
+    }
   }
 
   Future<void> setProfileStatusVisibility(String value) async {

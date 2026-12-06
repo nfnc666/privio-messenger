@@ -129,6 +129,49 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     if (chosen != null) await security.setProfileStatusVisibility(chosen);
   }
 
+  /// Who may read the display name. The same three answers as the status;
+  /// the sentence above them says what "hidden" looks like from outside.
+  Future<void> _chooseDisplayName(SecurityController security) async {
+    final text = AppText.of(context);
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: PrivioColors.surface,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PrivioSpacing.xl,
+                PrivioSpacing.lg,
+                PrivioSpacing.xl,
+                PrivioSpacing.sm,
+              ),
+              child: Text(
+                text.privacyDisplayNameNote,
+                style: Theme.of(sheetContext)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: PrivioColors.textSecondary),
+              ),
+            ),
+            for (final value in SecurityController.profileStatusChoices)
+              ListTile(
+                key: Key('display-name-$value'),
+                title: Text(_profileStatusLabel(text, value)),
+                trailing: value == security.displayNameVisibility
+                    ? Icon(Icons.check_rounded, color: context.accents.accent)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(value),
+              ),
+            const SizedBox(height: PrivioSpacing.sm),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) await security.setDisplayNameVisibility(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = PrivioScope.of(context);
@@ -179,6 +222,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 label: text.privacyProfileStatus,
                 value: _profileStatusLabel(text, security.profileStatus),
                 onTap: () => _chooseProfileStatus(security),
+              ),
+              SettingsRow(
+                key: const Key('privacy-display-name'),
+                icon: Icons.badge_outlined,
+                label: text.privacyDisplayName,
+                value: _profileStatusLabel(text, security.displayNameVisibility),
+                onTap: () => _chooseDisplayName(security),
               ),
               SettingsRow(
                 icon: Icons.contacts_outlined,

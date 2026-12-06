@@ -2482,6 +2482,13 @@ class AppTextEs extends AppText {
   String get privacyProfileStatusNobody => 'Nadie';
 
   @override
+  String get privacyDisplayName => 'Nombre visible';
+
+  @override
+  String get privacyDisplayNameNote =>
+      'Si lo ocultas, los demás solo ven tu @usuario.';
+
+  @override
   String get accountId => 'ID de la cuenta';
 
   @override

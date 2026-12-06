@@ -1,3 +1,4 @@
+import { displayNameFor } from '../services/display_name.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { rateLimitFactor } from '../config.js';
@@ -28,7 +29,7 @@ async function viewerIsContactOf(viewerId: string, target: AccountRow): Promise<
  */
 async function visibleProfile(viewerId: string, target: AccountRow) {
   if (viewerId === target.id) {
-    return { lastSeenAt: null, status: ownStatus(target) };
+    return { lastSeenAt: null, status: ownStatus(target), displayName: target.display_name };
   }
   const blocked = await pool.query(
     `SELECT 1 FROM blocks WHERE
@@ -36,14 +37,20 @@ async function visibleProfile(viewerId: string, target: AccountRow) {
       (account_id = $2 AND blocked_account_id = $1) LIMIT 1`,
     [viewerId, target.id],
   );
-  if (blocked.rowCount) return { lastSeenAt: null, status: NO_STATUS };
+  if (blocked.rowCount) {
+    return { lastSeenAt: null, status: NO_STATUS, displayName: displayNameFor(target, false) };
+  }
   const needsContactCheck =
     (target.privacy?.lastSeen ?? 'contacts') === 'contacts' ||
-    (target.privacy?.profileStatus ?? 'everyone') === 'contacts';
+    (target.privacy?.profileStatus ?? 'everyone') === 'contacts' ||
+    target.privacy?.displayName === 'contacts';
   const isContact = needsContactCheck ? await viewerIsContactOf(viewerId, target) : false;
   return {
     lastSeenAt: lastSeenFor(target, isContact),
     status: statusFor(target, isContact),
+    // After `publicProfile` in what the routes return, so it replaces the
+    // name that function would have given to anybody.
+    displayName: displayNameFor(target, isContact),
   };
 }
 
@@ -149,7 +156,10 @@ const contactRoutes: FastifyPluginAsync = async (app) => {
       contacts: rows.map((r) => ({
         id: r.id,
         username: r.username,
-        displayName: r.display_name,
+        displayName: displayNameFor(
+          { privacy: r.privacy, display_name: r.display_name as string | null },
+          r.mutual as boolean,
+        ),
         avatarMediaId: r.avatar_media_id,
         avatarUpdatedAt: (r.avatar_updated_at as Date | null)?.toISOString() ?? null,
         addedAt: (r.created_at as Date).toISOString(),
@@ -210,7 +220,7 @@ const contactRoutes: FastifyPluginAsync = async (app) => {
   app.get('/v1/blocks', requireAuth, async (request) => {
     const { accountId } = auth(request);
     const { rows } = await pool.query(
-      `SELECT a.id, a.username, a.display_name, b.created_at
+      `SELECT a.id, a.username, a.display_name, a.privacy, b.created_at
        FROM blocks b JOIN accounts a ON a.id = b.blocked_account_id
        WHERE b.account_id = $1 ORDER BY b.created_at DESC`,
       [accountId],
@@ -219,7 +229,12 @@ const contactRoutes: FastifyPluginAsync = async (app) => {
       blocked: rows.map((r) => ({
         id: r.id,
         username: r.username,
-        displayName: r.display_name,
+        // Somebody you blocked is not somebody whose address book you are
+        // in, as far as this list is concerned.
+        displayName: displayNameFor(
+          { privacy: r.privacy, display_name: r.display_name as string | null },
+          false,
+        ),
         blockedAt: (r.created_at as Date).toISOString(),
       })),
     };

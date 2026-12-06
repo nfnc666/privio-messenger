@@ -4225,6 +4225,18 @@ abstract class AppText {
   /// **'Nobody'**
   String get privacyProfileStatusNobody;
 
+  /// No description provided for @privacyDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get privacyDisplayName;
+
+  /// No description provided for @privacyDisplayNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden, people see only your @username.'**
+  String get privacyDisplayNameNote;
+
   /// No description provided for @accountId.
   ///
   /// In en, this message translates to:

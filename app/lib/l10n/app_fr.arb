@@ -687,6 +687,8 @@
   "privacyProfileStatusEveryone": "Tout le monde",
   "privacyProfileStatusContacts": "Mes contacts",
   "privacyProfileStatusNobody": "Personne",
+  "privacyDisplayName": "Nom affiché",
+  "privacyDisplayNameNote": "Masqué, les autres ne voient que votre @identifiant.",
   "accountId": "Identifiant du compte",
   "accountLogOut": "Se déconnecter",
   "accountLogOutQuestion": "Se déconnecter ?",

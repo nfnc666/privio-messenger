@@ -2479,6 +2479,13 @@ class AppTextDe extends AppText {
   String get privacyProfileStatusNobody => 'Niemand';
 
   @override
+  String get privacyDisplayName => 'Anzeigename';
+
+  @override
+  String get privacyDisplayNameNote =>
+      'Verborgen sehen andere nur deinen @Benutzernamen.';
+
+  @override
   String get accountId => 'Konto-ID';
 
   @override

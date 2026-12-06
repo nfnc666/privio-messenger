@@ -2465,6 +2465,13 @@ class AppTextEn extends AppText {
   String get privacyProfileStatusNobody => 'Nobody';
 
   @override
+  String get privacyDisplayName => 'Display name';
+
+  @override
+  String get privacyDisplayNameNote =>
+      'Hidden, people see only your @username.';
+
+  @override
   String get accountId => 'Account ID';
 
   @override
