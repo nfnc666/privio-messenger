@@ -509,8 +509,11 @@ jobs:
           # Whether the log is Apple's gateway failing rather than this build
           # being wrong. An HTML body is the giveaway: the API answers JSON,
           # and a proxy in front of it answers a page.
+          #
+          # The status codes only as numbers of their own: altool stamps every
+          # line with milliseconds, and "04:09:02.502" is not a gateway.
           gateway_failure() {
-            grep -qiE 'bad gateway|service unavailable|<html|502|503|504' "$1"
+            grep -qiE 'bad gateway|service unavailable|<html|(^|[^0-9.])50[234]([^0-9]|$)' "$1"
           }
 
           # Whether Apple already has this exact binary. A gateway error can
@@ -520,10 +523,29 @@ jobs:
             grep -qiE 'ITMS-4238|redundant binary|already been used|already exists' "$1"
           }
 
+          # Whether altool said no, whatever its exit code says. Build 67 (run
+          # 47606091932) exited 0 from validation and from the upload while
+          # printing "ERROR: ... A required agreement is missing or has
+          # expired. (403)", and this step went on to announce "Uploaded" for
+          # a build Apple never received. An ERROR line is a refusal.
+          altool_refused() {
+            grep -qE '(^|[[:space:]])ERROR:|^\*\*\* Error' "$1"
+          }
+
+          # The one refusal nobody can fix in this repository: the Account
+          # Holder has to accept Apple's current agreements first.
+          explain_refusal() {
+            if grep -qiE 'required agreement is missing|agreement .*(expired|not been signed)' "$1"; then
+              echo "::error::Apple refuses every upload until the Account Holder accepts the current agreements: App Store Connect → Business (or developer.apple.com/account → Agreements). Nothing in this build is wrong; start the workflow again once they are accepted. See docs/ios-testflight.md."
+            fi
+          }
+
           attempt_altool() {
-            local what="$1" log="$2"
+            local what="$1" log="$2" status=0
             run_bounded 900 xcrun altool "$what" --type ios --file "$IPA" \
-              --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" >"$log" 2>&1
+              --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" >"$log" 2>&1 || status=$?
+            if [ "$status" -eq 0 ] && altool_refused "$log"; then status=1; fi
+            return "$status"
           }
 
           # Validation first: it catches a missing icon, a bad entitlement or a
@@ -536,6 +558,7 @@ jobs:
             if gateway_failure "$validate_log"; then
               echo "::error::App Store Connect did not answer the validation request (gateway error on Apple's side). The .ipa is built and is in this run's artifacts — nothing here needs rebuilding. See docs/ios-testflight.md."
             else
+              explain_refusal "$validate_log"
               echo "::error::Apple refused this build at validation. The log above says why."
             fi
             exit 1
@@ -563,6 +586,7 @@ jobs:
             fi
 
             if ! gateway_failure "$log"; then
+              explain_refusal "$log"
               echo "::error::Apple refused the upload. The log above says why; a retry would be refused the same way."
               exit 1
             fi

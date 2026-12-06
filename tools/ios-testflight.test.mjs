@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const workflow = readFileSync(new URL('../.github/workflows/ios-testflight.yml', import.meta.url), 'utf8');
 
@@ -60,4 +63,91 @@ test('the failure message says where the build is', () => {
   const upload = workflow.indexOf('- name: Upload to TestFlight');
   assert.ok(kept > 0 && kept < upload, 'the .ipa must be kept before the upload is attempted');
   assert.match(workflow, /artifacts and can be uploaded later without rebuilding/);
+});
+
+/**
+ * The upload step run for real, against a stand-in for `xcrun altool`.
+ *
+ * Build 67 is why: altool printed "ERROR: ... A required agreement is missing
+ * or has expired. (403)" for validation and for the upload, exited 0 both
+ * times, and the step announced "Uploaded" for a build Apple never received.
+ * Matching the wording of the script would not have caught that; running it
+ * does.
+ */
+function runUploadStep(fake) {
+  const step = workflow.slice(workflow.indexOf('- name: Upload to TestFlight'));
+  const body = step.slice(step.indexOf('run: |') + 'run: |'.length, step.indexOf('\n      # Runs whatever happened above'));
+  const script = body.split('\n').map((line) => line.replace(/^ {10}/, '')).join('\n');
+
+  const dir = mkdtempSync(join(tmpdir(), 'altool-'));
+  mkdirSync(join(dir, 'bin'));
+  mkdirSync(join(dir, 'ipa'));
+  writeFileSync(join(dir, 'ipa', 'privio.ipa'), '');
+  writeFileSync(join(dir, 'step.sh'), script);
+  // `xcrun altool --validate-app|--upload-app`: prints and exits as `fake`
+  // says for that half. `sleep` returns at once, so a retry costs nothing.
+  writeFileSync(join(dir, 'bin', 'xcrun'), `#!/bin/bash
+case "$2" in --validate-app) printf '%b' "$VALIDATE_OUT"; exit "$VALIDATE_EXIT";; --upload-app) echo x >> "$RUNNER_TEMP/uploads"; printf '%b' "$UPLOAD_OUT"; exit "$UPLOAD_EXIT";; esac
+exit 99
+`, { mode: 0o755 });
+  writeFileSync(join(dir, 'bin', 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+
+  const result = spawnSync('bash', [join(dir, 'step.sh')], {
+    encoding: 'utf8',
+    env: {
+      PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+      RUNNER_TEMP: dir,
+      ASC_KEY_ID: 'KEY', ASC_ISSUER_ID: 'ISSUER',
+      VALIDATE_OUT: fake.validate?.out ?? 'No errors validating archive at privio.ipa\n',
+      VALIDATE_EXIT: String(fake.validate?.exit ?? 0),
+      UPLOAD_OUT: fake.upload?.out ?? 'No errors uploading archive at privio.ipa\n',
+      UPLOAD_EXIT: String(fake.upload?.exit ?? 0),
+    },
+  });
+  let uploads = 0;
+  try { uploads = readFileSync(join(dir, 'uploads'), 'utf8').trim().split('\n').length; } catch { /* none */ }
+  rmSync(dir, { recursive: true, force: true });
+  return { status: result.status, out: result.stdout + result.stderr, uploads };
+}
+
+const agreement = "2026-12-06 04:09:02.771 ERROR: [altool.600001A0C4C0] Failed to determine the Apple ID from Bundle ID 'app.privio.privio' with platform 'IOS'. A required agreement is missing or has expired. (403) (12)\n";
+
+test('an upload Apple accepts is reported as uploaded', () => {
+  const run = runUploadStep({});
+  assert.equal(run.status, 0, run.out);
+  assert.equal(run.uploads, 1);
+  assert.match(run.out, /::notice::Uploaded\./);
+});
+
+test('an ERROR from altool is a refusal even when it exits 0', () => {
+  // Exactly what build 67 got back, exit code included.
+  const run = runUploadStep({ validate: { out: agreement, exit: 0 }, upload: { out: agreement, exit: 0 } });
+  assert.equal(run.status, 1, run.out);
+  assert.doesNotMatch(run.out, /::notice::Uploaded/);
+  assert.equal(run.uploads, 0, 'a refused validation must not go on to upload');
+  assert.match(run.out, /Account Holder accepts the current agreements/);
+  assert.match(run.out, /refused this build at validation/);
+});
+
+test('a refused upload after a clean validation fails, once, and says why', () => {
+  const run = runUploadStep({ upload: { out: agreement, exit: 0 } });
+  assert.equal(run.status, 1, run.out);
+  assert.equal(run.uploads, 1, 'a refusal is an answer and must not be retried');
+  assert.doesNotMatch(run.out, /::notice::Uploaded/);
+  assert.match(run.out, /Apple refused the upload/);
+});
+
+test('milliseconds that read like 502 are not a gateway failure', () => {
+  const refused = "2026-12-06 04:09:02.502 ERROR: [altool] Something about this build. (409)\n";
+  const run = runUploadStep({ upload: { out: refused, exit: 1 } });
+  assert.equal(run.status, 1, run.out);
+  assert.equal(run.uploads, 1, 'a timestamp was read as a 502 and the refusal retried');
+  assert.doesNotMatch(run.out, /Agreement|Account Holder/);
+});
+
+test('a real gateway failure is still retried three times', () => {
+  const run = runUploadStep({ upload: { out: '<html>502 Bad Gateway</html>\n', exit: 1 } });
+  assert.equal(run.status, 1, run.out);
+  assert.equal(run.uploads, 3);
+  assert.match(run.out, /outage on Apple's side/);
 });

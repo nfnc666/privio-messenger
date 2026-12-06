@@ -292,6 +292,7 @@ App Store.
 | A run fails in seconds with no logs | No runner was assigned — the outage in section 0 | Check Actions is enabled and, on a private repository, that minutes are left |
 | `Secret … is not set` | A name is misspelled or missing | Section 2; names are case-sensitive |
 | `does not look like a .p8 key` | A filename, or half a file, landed in the secret | Copy the whole text with the shortcut |
+| `A required agreement is missing or has expired. (403)` | Apple changed its agreements and the Account Holder has not accepted them yet. Every upload and every API call is refused until then | The Account Holder signs in to App Store Connect → *Business* (or developer.apple.com/account) and accepts what is pending, then runs the build again. Nothing in the build is wrong. Build 67 hit this, and until this was fixed the step reported "Uploaded" anyway, because `altool` exits 0 on it; the step now treats any `ERROR:` line as a refusal |
 | `App Store Connect GET … failed: 401` | The key, issuer or `.p8` do not match, or the key was revoked | Re-check 1.1; a new key is cheap |
 | `Apple already holds 3 distribution certificates` | The account limit | Section 3 |
 | `Resource not found` when creating the app record | The bundle ID is not registered yet | Run the signing setup first, then create the app record |
