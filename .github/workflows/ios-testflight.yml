@@ -113,6 +113,50 @@ jobs:
             echo "::notice::Automatic signing creates a new distribution certificate per runner, and Apple allows only a few. Run the 'iOS signing setup' workflow once to make one certificate and keep it in the secrets — after that this build reuses it instead."
           fi
 
+      # Whether Apple will take an upload at all, asked before the build.
+      # Build 67 was archived, signed and exported, and then refused because
+      # the Account Holder had not accepted Apple's current agreements: thirty
+      # macOS minutes to learn what one API call says in a second.
+      - name: Check that Apple will accept an upload
+        if: inputs.upload == 'yes'
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          node tools/asc-build-status.mjs --bundle-id "$BUNDLE_ID" --check upload 2>&1 | sed 's/^Apple refuses/::error::Apple refuses/'
+          exit "${PIPESTATUS[0]}"
+
+      # The server address is compiled into the app and cannot be changed in
+      # it afterwards. So before a macOS minute is spent, the address is asked
+      # whether it is a Privio server that is up — from GitHub's network,
+      # which is the outside world a phone on mobile data is in too. A build
+      # for an address that does not answer would install and never connect.
+      - name: Check that the server answers at that address
+        env:
+          API_URL: ${{ inputs.api_url }}
+        run: |
+          set -euo pipefail
+          URL="${API_URL%/}"
+          case "$URL" in
+            *.trycloudflare.com)
+              echo "::warning::$URL is a Cloudflare quick tunnel. Its address changes every time the tunnel restarts, and this build will then stop connecting. Fine for one test; for TestFlight use a named tunnel on your own domain (SELF-HOSTING.md)." ;;
+          esac
+          BODY="$(curl -sS --fail --max-time 20 --retry 3 --retry-delay 5 --retry-all-errors \
+                    -H 'accept: application/json' "$URL/health" 2>&1)" || {
+            echo "::error::$URL/health did not answer. Is the server running and the tunnel connected? Answer: $BODY"
+            exit 1
+          }
+          echo "$BODY" | python3 -c 'import json,sys
+          d=json.load(sys.stdin)
+          assert d.get("status")=="ok", d
+          assert d.get("database")=="ok", d' || {
+            echo "::error::$URL answered, but not as a healthy Privio server: $BODY"
+            exit 1
+          }
+          echo "Server at $URL is up: $BODY"
+
       # Apple rejects an upload built with an SDK it considers too old, and the
       # runner image's *default* Xcode is not its newest: this image defaults to
       # 16.4 (iOS 18.5 SDK) while carrying 26.3 beside it, and the first upload

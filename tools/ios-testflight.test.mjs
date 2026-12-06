@@ -151,3 +151,90 @@ test('a real gateway failure is still retried three times', () => {
   assert.equal(run.uploads, 3);
   assert.match(run.out, /outage on Apple's side/);
 });
+
+/** The body of one `run: |` step, dedented, by the step's name. */
+function stepScript(name) {
+  const start = workflow.indexOf(`- name: ${name}`);
+  assert.ok(start > 0, `no step "${name}"`);
+  const rest = workflow.slice(start);
+  const body = rest.slice(rest.indexOf('run: |') + 'run: |'.length, rest.indexOf('\n      - ', 1));
+  return body.split('\n').map((line) => line.replace(/^ {10}/, '')).join('\n');
+}
+
+test('Apple and the server are both asked before any macOS time is spent', () => {
+  const xcode = workflow.indexOf('- name: Select Xcode');
+  for (const name of ['Check that Apple will accept an upload', 'Check that the server answers at that address']) {
+    const at = workflow.indexOf(`- name: ${name}`);
+    assert.ok(at > 0 && at < xcode, `"${name}" must come before Xcode is selected`);
+  }
+  const apple = workflow.slice(workflow.indexOf('- name: Check that Apple will accept an upload'), xcode);
+  assert.match(apple, /if: inputs\.upload == 'yes'/, 'a build without upload does not need Apple');
+  assert.match(apple, /--check upload/);
+  assert.match(apple, /PIPESTATUS\[0\]/, 'the sed in the pipe would swallow the failure');
+});
+
+async function healthStep(answer) {
+  const { createServer } = await import('node:http');
+  const server = createServer((req, res) => {
+    if (req.url !== '/health') { res.writeHead(404).end(); return; }
+    res.writeHead(answer.status, { 'content-type': 'application/json' }).end(answer.body);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const dir = mkdtempSync(join(tmpdir(), 'health-'));
+  writeFileSync(join(dir, 'step.sh'), stepScript('Check that the server answers at that address'));
+  // spawnSync would block the server above, which runs on this same thread.
+  const { spawn } = await import('node:child_process');
+  const result = await new Promise((resolve) => {
+    const child = spawn('bash', [join(dir, 'step.sh')], {
+      env: { PATH: process.env.PATH, API_URL: `http://127.0.0.1:${server.address().port}/` },
+    });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (status) => resolve({ status, out }));
+  });
+  server.close();
+  rmSync(dir, { recursive: true, force: true });
+  return result;
+}
+
+test('a healthy Privio server passes the address check', async () => {
+  const run = await healthStep({ status: 200, body: '{"status":"ok","version":"1","database":"ok"}' });
+  assert.equal(run.status, 0, run.out);
+  assert.match(run.out, /is up/);
+});
+
+test('a server without its database fails the address check', async () => {
+  const run = await healthStep({ status: 503, body: '{"status":"unhealthy","database":"unreachable"}' });
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /::error::/);
+});
+
+test('a server that says ok without its database fails the address check', async () => {
+  const run = await healthStep({ status: 200, body: '{"status":"ok","database":"unreachable"}' });
+  assert.equal(run.status, 1, run.out);
+});
+
+test('something that is not a Privio server fails the address check', async () => {
+  const run = await healthStep({ status: 200, body: '{"hello":"world"}' });
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /not as a healthy Privio server/);
+});
+
+test('a missing Apple agreement is reported as what it is, before the build', async () => {
+  const { checkUploadAllowed } = await import('./asc-build-status.mjs');
+  const { AppStoreConnect } = await import('./ios-signing-setup.mjs');
+  const answer = (status, body) => async () => new Response(JSON.stringify(body), { status });
+
+  const refused = new AppStoreConnect({
+    token: 't',
+    fetchImpl: answer(403, { errors: [{ status: '403', title: 'A required agreement is missing or has expired.', detail: 'This request requires an in-effect agreement that has not been signed or has expired.' }] }),
+  });
+  await assert.rejects(checkUploadAllowed(refused, 'app.privio.privio'), /Account Holder accepts the current agreements/);
+
+  const unauthorised = new AppStoreConnect({ token: 't', fetchImpl: answer(401, { errors: [{ title: 'Authentication credentials are missing or invalid.' }] }) });
+  await assert.rejects(checkUploadAllowed(unauthorised, 'app.privio.privio'), (err) => /401/.test(err.message) && !/Account Holder/.test(err.message));
+
+  const fine = new AppStoreConnect({ token: 't', fetchImpl: answer(200, { data: [{ id: '1', attributes: { name: 'Privio' } }] }) });
+  assert.equal((await checkUploadAllowed(fine, 'app.privio.privio')).id, '1');
+});
