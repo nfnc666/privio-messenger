@@ -90,7 +90,7 @@ class _ProxyScreenState extends State<ProxyScreen> {
   Widget _field(TextEditingController controller, String label,
       {bool numeric = false, bool secret = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(controller: controller, enabled: !_busy, obscureText: secret,
+    child: TextField(enableIMEPersonalizedLearning: false, controller: controller, enabled: !_busy, obscureText: secret,
       autocorrect: false, enableSuggestions: false,
       keyboardType: numeric ? TextInputType.number : TextInputType.text,
       decoration: InputDecoration(labelText: label),

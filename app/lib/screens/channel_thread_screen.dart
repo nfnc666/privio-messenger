@@ -204,6 +204,7 @@ class _ChannelThreadScreenState extends State<ChannelThreadScreen> {
                     children: [
                       Expanded(
                         child: TextField(
+                          enableIMEPersonalizedLearning: false,
                           controller: _composer,
                           // A device with no current key cannot seal a comment,
                           // and the server would refuse it anyway.

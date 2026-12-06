@@ -14,6 +14,7 @@ import '../theme/privio_colors.dart';
 import '../widgets/channel_avatar.dart';
 import '../widgets/privio_back_button.dart';
 import '../widgets/channel_settings_tiles.dart';
+import '../media/picked_file.dart';
 
 /// The channel's picture, name, description and link.
 ///
@@ -181,7 +182,7 @@ class _ChannelProfileEditScreenState extends State<ChannelProfileEditScreen> {
 
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object catch (failure) {
       if (mounted) _say(text.accountCouldNotReadFile(picked.name, '$failure'));
       return;

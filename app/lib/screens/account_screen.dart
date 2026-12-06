@@ -19,6 +19,7 @@ import 'chat_screen.dart';
 import 'invite_screen.dart';
 import 'settings_screen.dart';
 import '../widgets/large_title.dart';
+import '../media/picked_file.dart';
 
 /// Screen 9: the account overview.
 class AccountScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _AccountScreenState extends State<AccountScreen> {
     // and the app then cannot open — so it gets its own message.
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object catch (failure) {
       if (mounted) _showMessage(text.accountCouldNotReadFile(picked.name, '$failure'));
       return;
@@ -330,6 +331,7 @@ class _AccountScreenState extends State<AccountScreen> {
             Text(text.accountDeleteBody),
             const SizedBox(height: PrivioSpacing.lg),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: password,
               obscureText: true,
               autofocus: true,

@@ -80,6 +80,7 @@ class PhoneFieldState extends State<PhoneField> {
         const SizedBox(width: PrivioSpacing.sm),
         Expanded(
           child: TextField(
+            enableIMEPersonalizedLearning: false,
             controller: widget.controller,
             autofocus: widget.autofocus,
             // The number pad, with the characters people paste from a contact

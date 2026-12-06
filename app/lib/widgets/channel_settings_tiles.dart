@@ -327,6 +327,7 @@ class ChannelTextField extends StatelessWidget {
     final accents = context.accents;
     const radius = BorderRadius.all(Radius.circular(14));
     final field = TextField(
+      enableIMEPersonalizedLearning: false,
       controller: controller,
       enabled: enabled,
       maxLength: maxLength,

@@ -221,6 +221,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     if (!has) unawaited(_checkUsername());
                   },
                   child: TextFormField(
+                    enableIMEPersonalizedLearning: false,
                     controller: _username,
                     autocorrect: false,
                     enableSuggestions: false,
@@ -294,6 +295,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: PrivioSpacing.md),
                   // The other name: free text, changeable, and not required.
                   TextFormField(
+                    enableIMEPersonalizedLearning: false,
                     controller: _displayName,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(hintText: text.authDisplayNameHint),
@@ -310,6 +312,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
                 const SizedBox(height: PrivioSpacing.md),
                 TextFormField(
+                  enableIMEPersonalizedLearning: false,
                   controller: _password,
                   obscureText: _obscure,
                   autocorrect: false,
@@ -354,6 +357,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 if (_needsTotp) ...[
                   const SizedBox(height: PrivioSpacing.md),
                   TextFormField(
+                    enableIMEPersonalizedLearning: false,
                     controller: _totp,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(hintText: text.authTotpHint),

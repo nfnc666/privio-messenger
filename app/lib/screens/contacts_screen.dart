@@ -289,6 +289,7 @@ Future<String?> showAddContactSheet(BuildContext context, {String initial = ''})
               ),
               const SizedBox(height: PrivioSpacing.xl),
               TextField(
+                enableIMEPersonalizedLearning: false,
                 controller: controller,
                 autofocus: true,
                 autocorrect: false,

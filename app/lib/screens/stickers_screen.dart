@@ -250,6 +250,7 @@ Future<String?> _askForName(
       builder: (context) => AlertDialog(
         title: Text(title),
         content: TextField(
+          enableIMEPersonalizedLearning: false,
           controller: field,
           autofocus: true,
           maxLength: maxLength,

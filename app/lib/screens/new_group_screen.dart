@@ -95,6 +95,7 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
               Padding(
                 padding: const EdgeInsets.all(PrivioSpacing.gutter),
                 child: TextField(
+                  enableIMEPersonalizedLearning: false,
                   controller: _name,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,

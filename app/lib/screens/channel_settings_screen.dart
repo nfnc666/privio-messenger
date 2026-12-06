@@ -110,6 +110,7 @@ class _ChannelSettingsScreenState extends State<ChannelSettingsScreen> {
             // somebody can tap through twice is one tap of muscle memory from
             // being no confirmation at all.
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: typed,
               autofocus: true,
               decoration: InputDecoration(hintText: text.chDeleteConfirmHint),

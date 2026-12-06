@@ -155,6 +155,7 @@ class _DuressCodeScreenState extends State<DuressCodeScreen> {
         backgroundColor: PrivioColors.surface,
         title: Text(text.duressRemoveTitle),
         content: TextField(
+          enableIMEPersonalizedLearning: false,
           controller: field,
           obscureText: true,
           autofocus: true,
@@ -248,6 +249,7 @@ class _DuressCodeScreenState extends State<DuressCodeScreen> {
             // four-digit PIN, and the app-lock PIN is the wrong answer here.
             // Naming the account is what tells the two apart.
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _password,
               obscureText: true,
               enabled: !security.busy,
@@ -271,6 +273,7 @@ class _DuressCodeScreenState extends State<DuressCodeScreen> {
             ],
             const SizedBox(height: PrivioSpacing.md),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _code,
               obscureText: true,
               enabled: !security.busy,
@@ -279,6 +282,7 @@ class _DuressCodeScreenState extends State<DuressCodeScreen> {
             ),
             const SizedBox(height: PrivioSpacing.md),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _confirm,
               obscureText: true,
               enabled: !security.busy,

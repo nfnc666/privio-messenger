@@ -404,6 +404,7 @@ class _CompareBox extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
+          enableIMEPersonalizedLearning: false,
           key: const Key('safety-compare-field'),
           controller: controller,
           maxLines: 2,

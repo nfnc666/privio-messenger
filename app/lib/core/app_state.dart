@@ -32,6 +32,7 @@ import 'profile_name_controller.dart';
 import 'status_controller.dart';
 import 'locale_controller.dart';
 import 'secure_store.dart';
+import '../media/picked_file.dart';
 
 /// Where the app is in the launch sequence, matching screens 1-5 of the design.
 ///
@@ -353,6 +354,10 @@ class AppState extends ChangeNotifier {
     // it.
     unawaited(deepLinks.start());
 
+    // Whatever a file picker left in the cache last time — a pick that was
+    // abandoned, or a copy made before the app cleaned up after itself.
+    unawaited(forgetPickedFiles());
+
     _setProgress(0.15);
     // The store goes in rather than being made again inside: it holds the
     // archive key the passcode opened, and two instances would mean the lock
@@ -527,6 +532,9 @@ class AppState extends ChangeNotifier {
         'invalid_request' =>
           Failure(FailureKind.checkUsernameAndPassword, detail: failure.message),
         'rate_limited' => const Failure(FailureKind.tooManyAttempts),
+        // The limit on one account's name, as against the one on an address:
+        // the same thing to be told, and the same thing to do about it.
+        'too_many_attempts' => const Failure(FailureKind.tooManyAttempts),
         'too_many_devices' => const Failure(FailureKind.tooManyDevices),
         _ => Failure.server(failure.message),
       };
@@ -1088,6 +1096,8 @@ class AppState extends ChangeNotifier {
   /// drop it, so the next read builds a new one.
   Future<void> signOut() async {
     _conversations?.stop();
+    // Nothing somebody chose to attach outlives the account on this device.
+    unawaited(forgetPickedFiles());
     // Before the session goes: clearing the push token needs the token that
     // authorises it. A device that signs out while still registered leaves the
     // relay posting wake-ups to a phone that is no longer this account's — and

@@ -143,6 +143,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ),
               const SizedBox(height: PrivioSpacing.sm),
               TextField(
+                enableIMEPersonalizedLearning: false,
                 controller: _controller,
                 autofocus: true,
                 textInputAction: TextInputAction.done,

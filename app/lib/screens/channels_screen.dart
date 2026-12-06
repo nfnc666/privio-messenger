@@ -319,6 +319,7 @@ class _JoinByLinkDialogState extends State<_JoinByLinkDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
+            enableIMEPersonalizedLearning: false,
             controller: _link,
             autofocus: true,
             decoration: const InputDecoration(

@@ -88,6 +88,7 @@ class _PinScreenState extends State<PinScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.xxxl),
                 child: TextField(
+                  enableIMEPersonalizedLearning: false,
                   controller: _phrase,
                   obscureText: true,
                   autofocus: true,

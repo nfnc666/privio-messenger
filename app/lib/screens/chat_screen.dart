@@ -54,6 +54,7 @@ import '../widgets/search_field.dart';
 import '../widgets/sticker_picker.dart';
 import '../widgets/typing_label.dart';
 import '../widgets/empty_glyph.dart';
+import '../media/picked_file.dart';
 
 /// One conversation. Everything shown here was decrypted on this device, and
 /// everything typed here is sealed before it leaves it.
@@ -1201,7 +1202,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // hand back a file the app then cannot open.
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object {
       if (mounted) _showError(text.chatCouldNotReadFile(picked.name));
       return;
@@ -2358,6 +2359,7 @@ class _Field extends StatelessWidget {
                 bottom: PrivioSpacing.md,
               ),
               child: TextField(
+                enableIMEPersonalizedLearning: false,
                 controller: controller,
                 minLines: 1,
                 maxLines: 5,

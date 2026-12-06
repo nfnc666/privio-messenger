@@ -67,6 +67,7 @@ class _NewPollDialogState extends State<NewPollDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _question,
               autofocus: true,
               maxLength: widget.maxQuestionLength,
@@ -82,6 +83,7 @@ class _NewPollDialogState extends State<NewPollDialog> {
                   children: [
                     Expanded(
                       child: TextField(
+                        enableIMEPersonalizedLearning: false,
                         controller: _options[index],
                         maxLength: widget.maxOptionLength,
                         onChanged: (_) => setState(() {}),

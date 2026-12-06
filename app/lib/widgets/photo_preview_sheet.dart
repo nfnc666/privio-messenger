@@ -158,6 +158,7 @@ class _PhotoPreviewSheetState extends State<PhotoPreviewSheet> {
                 children: [
                   Expanded(
                     child: TextField(
+                      enableIMEPersonalizedLearning: false,
                       controller: _caption,
                       minLines: 1,
                       maxLines: 4,

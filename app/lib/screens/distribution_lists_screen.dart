@@ -218,6 +218,7 @@ class _DistributionListScreenState extends State<DistributionListScreen> {
                     children: [
                       Expanded(
                         child: TextField(
+                          enableIMEPersonalizedLearning: false,
                           key: const Key('list-message'),
                           controller: _message,
                           minLines: 1,
@@ -324,6 +325,7 @@ class _DistributionListEditScreenState extends State<DistributionListEditScreen>
               Padding(
                 padding: const EdgeInsets.all(PrivioSpacing.gutter),
                 child: TextField(
+                  enableIMEPersonalizedLearning: false,
                   key: const Key('list-name'),
                   controller: _name,
                   maxLength: DistributionList.maxNameLength,

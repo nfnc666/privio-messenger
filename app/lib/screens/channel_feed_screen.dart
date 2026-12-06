@@ -26,6 +26,7 @@ import '../widgets/new_poll_dialog.dart';
 import '../widgets/poll_option_row.dart';
 import '../widgets/privio_back_button.dart';
 import '../widgets/empty_glyph.dart';
+import '../media/picked_file.dart';
 
 /// One channel's feed.
 ///
@@ -202,7 +203,7 @@ class _ChannelFeedScreenState extends State<ChannelFeedScreen> {
     if (picked == null || !mounted) return;
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object catch (failure) {
       if (mounted) {
         _say(AppText.of(context).accountCouldNotReadFile(picked.name, '$failure'));
@@ -641,7 +642,7 @@ class _ChannelFeedScreenState extends State<ChannelFeedScreen> {
 
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object catch (failure) {
       if (mounted) {
         _say(AppText.of(context).accountCouldNotReadFile(picked.name, '$failure'));
@@ -978,6 +979,7 @@ class _ChannelFeedScreenState extends State<ChannelFeedScreen> {
                     0,
                   ),
                   child: TextField(
+                    enableIMEPersonalizedLearning: false,
                     controller: _search,
                     autofocus: true,
                     onChanged: (value) => setState(() => _query = value),
@@ -1443,6 +1445,7 @@ class _Composer extends StatelessWidget {
                   ),
                 Expanded(
               child: TextField(
+                enableIMEPersonalizedLearning: false,
                 controller: controller,
                 enabled: enabled,
                 minLines: 1,
@@ -1513,6 +1516,7 @@ class _EditPostDialogState extends State<_EditPostDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _text,
               autofocus: true,
               minLines: 3,
@@ -2382,6 +2386,7 @@ class _ConfirmTransferDialogState extends State<_ConfirmTransferDialog> {
             ),
             const SizedBox(height: PrivioSpacing.md),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _password,
               autofocus: true,
               obscureText: true,

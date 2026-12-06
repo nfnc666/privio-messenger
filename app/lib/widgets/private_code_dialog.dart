@@ -52,6 +52,7 @@ class _PrivateCodeDialogState extends State<_PrivateCodeDialog> {
       backgroundColor: PrivioColors.surface,
       title: Text(text.privateChatsEnterCode),
       content: TextField(
+        enableIMEPersonalizedLearning: false,
         key: const Key('private-code-field'),
         controller: _field,
         obscureText: true,

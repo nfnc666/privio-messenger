@@ -27,6 +27,7 @@ class PrivioSearchField extends StatelessWidget {
         vertical: PrivioSpacing.sm,
       ),
       child: TextField(
+        enableIMEPersonalizedLearning: false,
         controller: controller,
         onChanged: onChanged,
         textInputAction: TextInputAction.search,

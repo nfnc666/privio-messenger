@@ -21,6 +21,7 @@ import '../widgets/privio_back_button.dart';
 import '../widgets/role_badge.dart';
 import '../widgets/settings_row.dart';
 import 'contact_profile_screen.dart';
+import '../media/picked_file.dart';
 
 /// Who is in a group, and the way out of it.
 ///
@@ -183,7 +184,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     if (picked == null || !mounted) return;
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object {
       if (mounted) _say(text.groupPictureFailed);
       return;
@@ -217,6 +218,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: controller,
               autofocus: true,
               maxLines: 4,
@@ -267,6 +269,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         backgroundColor: PrivioColors.surface,
         title: Text(text.groupRename),
         content: TextField(
+          enableIMEPersonalizedLearning: false,
           controller: controller,
           autofocus: true,
           decoration: InputDecoration(hintText: text.groupName),

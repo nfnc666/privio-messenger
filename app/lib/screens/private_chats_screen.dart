@@ -115,6 +115,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
   Widget _field(TextEditingController controller, String label, Key key) => Padding(
         padding: const EdgeInsets.only(bottom: PrivioSpacing.md),
         child: TextField(
+          enableIMEPersonalizedLearning: false,
           key: key,
           controller: controller,
           obscureText: true,

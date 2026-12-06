@@ -165,6 +165,7 @@ class _StatusSheetState extends State<_StatusSheet> {
                 ),
                 const SizedBox(height: PrivioSpacing.lg),
                 TextField(
+                  enableIMEPersonalizedLearning: false,
                   controller: _text,
                   enabled: !saving,
                   maxLength: 140,

@@ -14,6 +14,7 @@ import '../widgets/settings_row.dart';
 import '../widgets/sticker_crop_sheet.dart';
 import '../widgets/sticker_tile.dart';
 import 'stickers_screen.dart';
+import '../media/picked_file.dart';
 
 /// One pack: its pictures, and what can be done with it.
 ///
@@ -81,7 +82,7 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
 
     final Uint8List raw;
     try {
-      raw = await picked.readAsBytes();
+      raw = await readPicked(picked);
     } on Object {
       _say(text.stickersPickFailed);
       return;

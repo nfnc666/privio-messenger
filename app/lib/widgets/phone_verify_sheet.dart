@@ -93,6 +93,7 @@ class _PhoneVerifySheetState extends State<_PhoneVerifySheet> {
               ],
               const SizedBox(height: PrivioSpacing.lg),
               TextField(
+                enableIMEPersonalizedLearning: false,
                 controller: _code,
                 autofocus: true,
                 keyboardType: TextInputType.number,

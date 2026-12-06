@@ -25,6 +25,7 @@ class LicenseKeyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextField(
+      enableIMEPersonalizedLearning: false,
       controller: controller,
       autocorrect: false,
       enableSuggestions: false,

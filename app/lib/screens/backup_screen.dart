@@ -362,6 +362,7 @@ class _EnterKeyDialogState extends State<_EnterKeyDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
+            enableIMEPersonalizedLearning: false,
             controller: _key,
             autofocus: true,
             minLines: 2,

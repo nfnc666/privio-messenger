@@ -71,6 +71,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         backgroundColor: PrivioColors.surface,
         title: Text(text.twoFactorTurnOffTitle),
         content: TextField(
+          enableIMEPersonalizedLearning: false,
           controller: field,
           obscureText: true,
           autofocus: true,
@@ -240,6 +241,7 @@ class _Setup extends StatelessWidget {
         ),
         const SizedBox(height: PrivioSpacing.lg),
         TextField(
+          enableIMEPersonalizedLearning: false,
           controller: field,
           autofocus: true,
           keyboardType: TextInputType.number,

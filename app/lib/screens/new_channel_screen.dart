@@ -11,6 +11,7 @@ import '../models/channel.dart';
 import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
 import '../widgets/privio_back_button.dart';
+import '../media/picked_file.dart';
 
 /// Creating a channel.
 ///
@@ -90,7 +91,7 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
 
     final Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await readPicked(picked);
     } on Object catch (failure) {
       if (mounted) {
         _say(AppText.of(context).accountCouldNotReadFile(picked.name, '$failure'));
@@ -193,6 +194,7 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
               const SizedBox(width: PrivioSpacing.md),
               Expanded(
                 child: TextField(
+                  enableIMEPersonalizedLearning: false,
                   controller: _title,
                   onChanged: (_) => setState(() {}),
                   textCapitalization: TextCapitalization.sentences,
@@ -218,6 +220,7 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
           if (isPublic) ...[
             const SizedBox(height: PrivioSpacing.lg),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _handle,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
@@ -228,6 +231,7 @@ class _NewChannelScreenState extends State<NewChannelScreen> {
             ),
             const SizedBox(height: PrivioSpacing.lg),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _description,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,

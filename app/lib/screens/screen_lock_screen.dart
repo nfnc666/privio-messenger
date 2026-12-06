@@ -185,6 +185,7 @@ class _ScreenLockScreenState extends State<ScreenLockScreen> {
             ),
             const SizedBox(height: PrivioSpacing.lg),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _passcode,
               obscureText: true,
               keyboardType: _kind.isNumeric ? TextInputType.number : TextInputType.text,
@@ -201,6 +202,7 @@ class _ScreenLockScreenState extends State<ScreenLockScreen> {
             ),
             const SizedBox(height: PrivioSpacing.md),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _confirm,
               obscureText: true,
               keyboardType: _kind.isNumeric ? TextInputType.number : TextInputType.text,
