@@ -798,6 +798,7 @@ class MessagingService {
     final messages = <IncomingMessage>[];
     final failures = <UndecryptableMessage>[];
     var highestHandled = 0;
+    _groupMembersAsked.clear();
 
     for (final raw in envelopes) {
       final envelope = raw as Map<String, dynamic>;
@@ -814,6 +815,12 @@ class MessagingService {
       }
 
       if (type == 'sealed') {
+        if (envelope['groupId'] != null &&
+            await _crypto.isOwnGroupCopy(base64Decode(envelope['content'] as String))) {
+          // This device's own copy of a group message it sent sealed.
+          highestHandled = envelopeId > highestHandled ? envelopeId : highestHandled;
+          continue;
+        }
         await _openSealed(envelope, messages, failures);
         highestHandled = envelopeId > highestHandled ? envelopeId : highestHandled;
         continue;
@@ -878,6 +885,24 @@ class MessagingService {
     return ReceiveResult(messages, failures, more, highestHandled: highestHandled);
   }
 
+  /// Members of each group, as the server last listed them, for the check on
+  /// sealed group messages. Asked again when a sender is not on the list, so
+  /// somebody who joined a moment ago is not dropped; asked at most once per
+  /// group per batch of messages.
+  final Map<String, Set<String>> _groupMembers = {};
+  final Set<String> _groupMembersAsked = {};
+
+  Future<bool> _isGroupMember(String groupId, String accountId) async {
+    if (_groupMembers[groupId]?.contains(accountId) ?? false) return true;
+    if (!_groupMembersAsked.add(groupId)) return false;
+    final detail = await _api.group(groupId);
+    _groupMembers[groupId] = {
+      for (final raw in detail['members'] as List<dynamic>? ?? const [])
+        (raw as Map<String, dynamic>)['id'] as String,
+    };
+    return _groupMembers[groupId]!.contains(accountId);
+  }
+
   /// Opens one sealed envelope: the sender comes out of the certificate
   /// inside, checked against the pinned trust root. Something sealed from a
   /// blocked account is dropped; something that will not open is reported,
@@ -897,6 +922,11 @@ class MessagingService {
       final receivedAt = DateTime.parse(envelope['createdAt'] as String);
       final result = await sealed.open(content: envelope['content'] as String, sentAt: receivedAt);
       if (_blocked.contains(result.senderAccountId)) return;
+      final groupId = envelope['groupId'] as String?;
+      // The server let it into the group on a key, not on a name, so it is
+      // this device that checks the name: somebody removed from the group who
+      // still holds everybody's profile key is dropped here.
+      if (groupId != null && !await _isGroupMember(groupId, result.senderAccountId)) return;
       messages.add(
         IncomingMessage(
           envelopeId: envelopeId,
@@ -906,6 +936,7 @@ class MessagingService {
           senderTrust: result.opened.trust,
           payload: MessagePayload.decode(result.opened.body),
           receivedAt: receivedAt,
+          groupId: groupId,
         ),
       );
     } on Object catch (error) {
@@ -1237,6 +1268,20 @@ class MessagingService {
       }
     }
 
+    // Sealed when every member can be reached that way: the server then fans
+    // it out without learning which member wrote it. An announcement of the
+    // timer stays identified, because the server checks the sender's role.
+    if (!payload.isTimerChange) {
+      final delivered = await _sendGroupSealed(
+        groupId,
+        targets,
+        encoded: encoded,
+        forOwnDevices: forOwnDevices,
+        expiresInSeconds: payload.expiresInSeconds,
+      );
+      if (delivered != null) return delivered;
+    }
+
     final sealed = <Map<String, dynamic>>[];
     for (final device in targets) {
       final copy = await _crypto.seal(
@@ -1261,6 +1306,82 @@ class MessagingService {
       messages: sealed,
     );
     return result['deliveredTo'] as int? ?? sealed.length;
+  }
+
+  /// Sends a group message sealed, or returns null when it cannot go that
+  /// way and has to be sent the ordinary way. See docs/sealed-sender.md,
+  /// "Groups".
+  ///
+  /// The server takes a sealed group message only with a copy for every device
+  /// of every member, this one included: a send that left out its own device
+  /// would name its sender by the gap. This device cannot seal to itself, so
+  /// its copy is [PrivioCrypto.ownGroupCopy], the length of a real one, which
+  /// it drops when it comes back.
+  Future<int?> _sendGroupSealed(
+    String groupId,
+    List<Map<String, dynamic>> targets, {
+    required String encoded,
+    required String forOwnDevices,
+    int? expiresInSeconds,
+  }) async {
+    final sealed = sealedSender;
+    final self = sealed?.accountId;
+    if (sealed == null || self == null) return null;
+
+    final members = {self, for (final device in targets) device['accountId'] as String};
+    final ownKey = await _crypto.profileKey();
+    final route = await sealed.routeToGroup(groupId, [
+      for (final member in members) member == self ? ownKey : profileKeyOf?.call(member),
+    ]);
+    if (route == null) return null;
+    final ownDeviceId = _ownDeviceId ??= await _findOwnDeviceId();
+    if (ownDeviceId == null) return null;
+
+    final copies = <Map<String, dynamic>>[];
+    for (final device in targets) {
+      final copy = await _crypto.sealSealedCopy(
+        accountId: device['accountId'] as String,
+        deviceId: device['deviceId'] as String,
+        deviceIndex: device['deviceIndex'] as int,
+        registrationId: device['registrationId'] as int,
+        plaintext: device['accountId'] == self ? forOwnDevices : encoded,
+        senderCertificate: route.certificate,
+      );
+      copies.add({
+        'deviceId': copy.deviceId,
+        'registrationId': copy.registrationId,
+        'content': copy.content,
+      });
+    }
+    final typical = copies.isEmpty ? 256 : base64Decode(copies.first['content'] as String).length;
+    copies.add({
+      'deviceId': ownDeviceId,
+      'registrationId': await _crypto.localRegistrationId(),
+      'content': base64Encode(await _crypto.ownGroupCopy(typical)),
+    });
+
+    try {
+      final result = await _api.sendSealedGroupMessage(
+        groupId: groupId,
+        accessKey: route.accessKey,
+        expiresInSeconds: expiresInSeconds,
+        messages: copies,
+      );
+      return result['deliveredTo'] as int? ?? copies.length;
+    } on ApiException catch (error) {
+      switch (error.code) {
+        case 'unidentified_access_denied':
+          sealed.refusedGroup(groupId);
+          return null;
+        case 'sealed_sender_unavailable':
+          sealed.serverWentOff();
+          return null;
+        default:
+          // A stale device list is answered as for an ordinary group send;
+          // anything else is a send that failed, not one to repeat unsealed.
+          rethrow;
+      }
+    }
   }
 
   static final AesGcm _groupCipher = AesGcm.with256bits();

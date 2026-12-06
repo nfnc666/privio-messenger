@@ -249,9 +249,12 @@ screen. It is never shown to anybody but the owner.
 
 Still open, in order:
 
-1. **Sealed sender covers one-to-one messages only.** Groups, first contact and
-   copies to this account's own devices still name the sender, and nothing is
-   sealed on a server without the keys configured (section 6).
+1. **Sealed sender does not cover everything.** Group messages go sealed only
+   when the sender holds every member's profile key (built, not yet confirmed
+   on devices); group timer announcements, first contact and one-to-one copies
+   to this account's own devices still name the sender, and nothing is sealed
+   on a server without the keys configured (section 6). Group membership
+   itself stays known to the server.
 2. **Large attachments are padded only coarsely.** To within 16 KiB, which still
    identifies a known file (section 5).
 3. **The proxy's own access log.** Outside this server, and the operator's to

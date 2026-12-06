@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cryptography/cryptography.dart' as dc;
 import 'package:flutter/foundation.dart';
 import 'package:libsignal/libsignal.dart' as rs;
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
@@ -444,37 +445,112 @@ class PrivioCrypto {
     final sealed = <SealedCopy>[];
     for (final device in devices) {
       await ensureSession(accountId, device);
-      final inner = await seal(
-        accountId: accountId,
-        deviceId: device.deviceId,
-        deviceIndex: device.deviceIndex,
-        registrationId: device.registrationId,
-        plaintext: plaintext,
-      );
-      final usmc = rs.UnidentifiedSenderMessageContent(
-        messageType: inner.type == 'prekey' ? CiphertextMessage.prekeyType : CiphertextMessage.whisperType,
-        senderCertificate: senderCertificate,
-        contents: base64Decode(inner.content),
-        contentHint: 0,
-      );
-      final outer = await rs.sealedSenderEncryptFromUsmcWithCallbacks(
-        recipientName: accountId,
-        recipientDeviceId: device.deviceIndex,
-        usmc: usmc.serialize(),
-        getIdentityKeyPair: () async => (await _store.getIdentityKeyPair()).serialize(),
-        getLocalRegistrationId: _store.getLocalRegistrationId,
-        getIdentity: _identityBytes,
-      );
       sealed.add(
-        SealedCopy(
+        await sealSealedCopy(
+          accountId: accountId,
           deviceId: device.deviceId,
+          deviceIndex: device.deviceIndex,
           registrationId: device.registrationId,
-          type: 'sealed',
-          content: base64Encode(outer),
+          plaintext: plaintext,
+          senderCertificate: senderCertificate,
         ),
       );
     }
     return sealed;
+  }
+
+  /// One sealed copy for one device this device already has a session with.
+  ///
+  /// What [sealSealedForDevices] does per device, without opening a session:
+  /// a group send opens the sessions it lacks first, for every member at once.
+  Future<SealedCopy> sealSealedCopy({
+    required String accountId,
+    required String deviceId,
+    required int deviceIndex,
+    required int registrationId,
+    required String plaintext,
+    required Uint8List senderCertificate,
+  }) async {
+    final inner = await seal(
+      accountId: accountId,
+      deviceId: deviceId,
+      deviceIndex: deviceIndex,
+      registrationId: registrationId,
+      plaintext: plaintext,
+    );
+    final usmc = rs.UnidentifiedSenderMessageContent(
+      messageType: inner.type == 'prekey' ? CiphertextMessage.prekeyType : CiphertextMessage.whisperType,
+      senderCertificate: senderCertificate,
+      contents: base64Decode(inner.content),
+      contentHint: 0,
+    );
+    final outer = await rs.sealedSenderEncryptFromUsmcWithCallbacks(
+      recipientName: accountId,
+      recipientDeviceId: deviceIndex,
+      usmc: usmc.serialize(),
+      getIdentityKeyPair: () async => (await _store.getIdentityKeyPair()).serialize(),
+      getLocalRegistrationId: _store.getLocalRegistrationId,
+      getIdentity: _identityBytes,
+    );
+    return SealedCopy(
+      deviceId: deviceId,
+      registrationId: registrationId,
+      type: 'sealed',
+      content: base64Encode(outer),
+    );
+  }
+
+  // --- The sending device's own copy of a sealed group message --------------
+  //
+  // A sealed group send has to reach every device of every member, this one
+  // included: a send that left one device out would name its sender by the
+  // gap. This device cannot seal a message to itself, so it gets bytes that
+  // look like any other copy and that only it recognises: a random nonce, an
+  // HMAC-SHA256 tag over it under a key only this device can derive, and
+  // random padding to the length of a real copy. Nothing is kept between the
+  // send and the drain, so a restart in between changes nothing.
+
+  static const int _decoyNonceLength = 16;
+  static const int _decoyTagLength = 16;
+
+  Future<dc.SecretKey> _decoyKey() async {
+    final identity = await _store.getIdentityKeyPair();
+    return dc.Hkdf(hmac: dc.Hmac.sha256(), outputLength: 32).deriveKey(
+      secretKey: dc.SecretKey(identity.getPrivateKey().serialize()),
+      nonce: const <int>[],
+      info: utf8.encode('Privio sealed group self copy'),
+    );
+  }
+
+  Future<List<int>> _decoyTag(List<int> nonce) async {
+    final mac = await dc.Hmac.sha256().calculateMac(nonce, secretKey: await _decoyKey());
+    return mac.bytes.sublist(0, _decoyTagLength);
+  }
+
+  /// This device's registration id, which its own copy carries like any other.
+  Future<int> localRegistrationId() => _store.getLocalRegistrationId();
+
+  /// This device's own copy of a sealed group message, [length] bytes long.
+  Future<Uint8List> ownGroupCopy(int length) async {
+    final size = length < _decoyNonceLength + _decoyTagLength
+        ? _decoyNonceLength + _decoyTagLength
+        : length;
+    final random = generateRandomBytes(size);
+    final nonce = random.sublist(0, _decoyNonceLength);
+    final tag = await _decoyTag(nonce);
+    return Uint8List.fromList([...nonce, ...tag, ...random.sublist(nonce.length + tag.length)]);
+  }
+
+  /// Whether [bytes] are a copy [ownGroupCopy] made on this device.
+  Future<bool> isOwnGroupCopy(List<int> bytes) async {
+    if (bytes.length < _decoyNonceLength + _decoyTagLength) return false;
+    final tag = await _decoyTag(bytes.sublist(0, _decoyNonceLength));
+    final presented = bytes.sublist(_decoyNonceLength, _decoyNonceLength + _decoyTagLength);
+    var difference = 0;
+    for (var i = 0; i < _decoyTagLength; i++) {
+      difference |= tag[i] ^ presented[i];
+    }
+    return difference == 0;
   }
 
   /// Opens a sealed envelope: who sent it comes out of the certificate inside,

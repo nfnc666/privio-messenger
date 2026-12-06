@@ -161,6 +161,48 @@ class SealedSenderService extends ChangeNotifier {
     );
   }
 
+  /// This account, once started.
+  String? get accountId => _accountId;
+
+  /// What a sealed send to a whole group needs, or null when it cannot be one.
+  ///
+  /// [profileKeys] holds one entry per member account, this one included. The
+  /// key presented is every member's access key combined with XOR, which is
+  /// what the server compares against (`combinedAccessKey` there): holding it
+  /// shows the sender has been given every member's profile key, and says
+  /// nothing about which member is sending. One unknown profile key, and the
+  /// message goes the ordinary way.
+  Future<({Uint8List certificate, String accessKey})?> routeToGroup(
+    String groupId,
+    List<List<int>?> profileKeys,
+  ) async {
+    if (_status != SealedSenderStatus.on || profileKeys.isEmpty) return null;
+    if (profileKeys.any((key) => key == null)) return null;
+    final refusedAt = _refused[_groupKey(groupId)];
+    if (refusedAt != null && DateTime.now().difference(refusedAt) < refusedFor) return null;
+    final held = await certificate();
+    if (held == null) return null;
+    Uint8List? combined;
+    for (final key in profileKeys) {
+      final access = await SealedSender.accessKey(key!);
+      if (combined == null) {
+        combined = Uint8List.fromList(access);
+      } else {
+        for (var i = 0; i < combined.length; i++) {
+          combined[i] ^= access[i];
+        }
+      }
+    }
+    return (certificate: held.bytes, accessKey: base64Encode(combined!));
+  }
+
+  /// The server refused the combined key for [groupId]: somebody's profile key
+  /// changed, or somebody accepts no sealed messages. Not tried again for
+  /// [refusedFor].
+  void refusedGroup(String groupId) => _refused[_groupKey(groupId)] = DateTime.now();
+
+  static String _groupKey(String groupId) => 'group:$groupId';
+
   /// The server refused the access key for [accountId].
   void refused(String accountId) => _refused[accountId] = DateTime.now();
 

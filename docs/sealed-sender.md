@@ -218,10 +218,10 @@ sender, because nothing that could be trusted named one.
   but a server operator recording traffic at the network
   layer could correlate a sealed send with the same address's authenticated
   requests. Using a proxy (`docs/custom-proxy.md`) breaks that link.
-* **Group messages** are fanned out by the server per member, so group
-  membership stays known (`docs/metadata-privacy-review.md` §7). Sealing them
-  hides *which member* wrote, which is the part sealed sender can do. That is a
-  later phase.
+* **Group membership.** The server fans a group message out to the members,
+  so it knows who is in which group (`docs/metadata-privacy-review.md` §7).
+  Sealing hides only *which member* wrote. See "Groups" below for when a group
+  message goes sealed and when it does not.
 * **First contact.** Someone who has never received this account's profile key
   holds no access key and sends unsealed. The first message of a conversation
   is therefore attributable; replies and everything after are not.
@@ -254,7 +254,53 @@ sender, because nothing that could be trusted named one.
    `sealed_sender_service_test.dart`, `sealed_sender_block_test.dart` and
    `privacy_dashboard_test.dart`; each rule there was broken once on purpose
    and its test went red.
-4. **Groups**: sealing hides which member wrote. Membership stays known.
+4. **Groups** (built, not yet confirmed on devices): see "Groups" below.
+
+## Groups
+
+`POST /v1/messages/sealed/group/:groupId`, server side in
+`server/src/routes/sealed_sender.ts`, app side in
+`MessagingService._sendGroupSealed`.
+
+**Who is let in.** The key presented is every member's access key, the
+sender's own included, combined with XOR. This is how Signal's own
+multi-recipient sealed send was gated before group send endorsements
+(zkgroup), which the Dart binding Privio builds from source does not expose.
+Holding the combined key shows the sender has been given every member's
+profile key, which members hand out inside the messages they send, and says
+nothing about which member is sending. One member without an access key, a
+key that changed, a group that does not exist: one answer, `401`, and the app
+sends the ordinary way and does not try sealed again for an hour.
+
+**Nothing in the request names the sender.** No session, no log line, rate
+limited per address in memory, as the one-to-one route. The copies have to
+cover **every device of every member, the sending device included**: a route
+that let the sender leave out its own device would name the sender by the gap.
+The sending device cannot seal to itself, so its copy is 16 random bytes, an
+HMAC-SHA256 tag over them under a key derived (HKDF-SHA256) from this device's
+identity key, and random padding to the length of a real copy. The device
+recognises and drops it when it comes back, also after a restart; to anybody
+else it is random bytes of the usual length. This tag is only a mark for the
+device's own recognition. It protects no content: the messages themselves are
+sealed by libsignal exactly as in a one-to-one chat.
+
+**What the device checks instead of the server.** The server lets a message
+in on a key, not on a name. A member who was removed still holds everybody's
+profile key, so the receiving device checks the sender named in the
+certificate against the group's current member list, asked again once when
+the name is not on it, and drops the message otherwise. A blocked sender is
+dropped as in a one-to-one chat.
+
+**What still names the sender.** The announcement of a group's disappearing
+timer, because the server checks that its sender is an admin. Group messages
+from somebody who does not yet hold every member's profile key, typically
+right after joining, until everybody has written once.
+
+**Tested.** `server/test/sealed_group.test.ts` (9) and
+`app/test/sealed_group_test.dart` (7). Each rule was broken once on purpose
+and its test went red: seventeen of seventeen. Not confirmed on real devices,
+and not advertised in the app until it is: the privacy dashboard still says
+that group messages name the sender.
 
 Anything in the app or in a store listing may say that Privio hides who sent a
 message only for what is sealed, and only once the server has its keys

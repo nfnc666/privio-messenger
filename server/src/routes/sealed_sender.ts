@@ -7,6 +7,7 @@ import type { DeliveryService, OutgoingEnvelope } from '../services/delivery.js'
 import {
   ACCESS_KEY_BYTES,
   accessKeyMatches,
+  combinedAccessKey,
   issueSenderCertificate,
   type SealedSenderKeys,
 } from '../services/sealed_sender.js';
@@ -52,6 +53,24 @@ const sealedSendSchema = z.object({
     )
     .min(1)
     .max(256)
+    .refine((messages) => new Set(messages.map((m) => m.deviceId)).size === messages.length, {
+      message: 'each recipient device may appear only once',
+    }),
+});
+
+/** A sealed group send: one copy for every device of every member. */
+const sealedGroupSendSchema = z.object({
+  expiresInSeconds: disappearSecondsSchema.optional(),
+  messages: z
+    .array(
+      z.object({
+        deviceId: uuidSchema,
+        registrationId: z.number().int().min(1).max(16383),
+        content: base64Bytes(1, config.MAX_ENVELOPE_BYTES),
+      }),
+    )
+    .min(1)
+    .max(2048)
     .refine((messages) => new Set(messages.map((m) => m.deviceId)).size === messages.length, {
       message: 'each recipient device may appear only once',
     }),
@@ -216,6 +235,101 @@ export function sealedSenderRoutes(
           recipientDeviceId: m.deviceId,
           senderAccountId: null,
           senderDeviceId: null,
+          type: 'sealed',
+          content: m.content,
+          expiresAt,
+        }));
+        await delivery.enqueue(envelopes);
+        reply.code(202);
+        return { accepted: true, deliveredTo: envelopes.length };
+      },
+    );
+
+    /**
+     * Delivers a group message without learning which member wrote it.
+     *
+     * The server still knows the group and its members: it fans the message
+     * out to them. What it no longer learns is the author, and the request is
+     * built so that nothing in it gives the author away:
+     *
+     * * no session, no log line, rate-limited per address in memory, exactly
+     *   as the one-to-one route;
+     * * the key presented is every member's access key combined with XOR
+     *   (`combinedAccessKey`), the sender's own included, so holding it proves
+     *   the sender has been given every member's profile key and says nothing
+     *   about which member that is;
+     * * the copies have to cover **every** device of **every** member, the
+     *   sending device included. That device gets a copy only it knows to
+     *   throw away. A route that let the sender leave out its own device would
+     *   name the sender by the one device that was left out.
+     *
+     * Blocks cannot be honoured here, because nobody is named to block: each
+     * device drops a sealed message from somebody it has blocked, or from
+     * somebody who is no longer a member, after opening it.
+     *
+     * One answer, `401`, for a group that does not exist, a member who accepts
+     * no sealed messages and a wrong key, so the route cannot be used to ask
+     * whether a group exists. Announcements that only an admin may make
+     * (`group_update`) do not come here: a role cannot be checked for a sender
+     * nobody knows.
+     */
+    app.post(
+      '/v1/messages/sealed/group/:groupId',
+      {
+        logLevel: 'silent',
+        config: { rateLimit: { max: 120 * rateLimitFactor, timeWindow: '1 minute' } },
+      },
+      async (request, reply) => {
+        if (request.headers.authorization) {
+          throw ApiError.badRequest(
+            'do_not_identify',
+            'A sealed send must not carry a session. Send it without Authorization.',
+          );
+        }
+        if (!keys) throw UNAVAILABLE();
+
+        const params = parse(z.object({ groupId: uuidSchema }), request.params);
+        const presented = readAccessKey(request.headers['unidentified-access-key']);
+        const body = parse(sealedGroupSendSchema, request.body);
+
+        const { rows: members } = await pool.query<{ unidentified_access_key: Buffer | null }>(
+          `SELECT a.unidentified_access_key
+             FROM group_members m
+             JOIN groups g ON g.id = m.group_id AND g.deleted_at IS NULL
+             JOIN accounts a ON a.id = m.account_id AND a.deleted_at IS NULL
+            WHERE m.group_id = $1`,
+          [params.groupId],
+        );
+        const expectedKey = combinedAccessKey(members.map((m) => m.unidentified_access_key));
+        if (!accessKeyMatches(expectedKey, presented)) throw DENIED();
+
+        const { rows: devices } = await pool.query<{ id: string }>(
+          `SELECT d.id FROM group_members m
+             JOIN accounts a ON a.id = m.account_id AND a.deleted_at IS NULL
+             JOIN devices d ON d.account_id = m.account_id AND d.revoked_at IS NULL
+            WHERE m.group_id = $1
+            ORDER BY d.id`,
+          [params.groupId],
+        );
+        const expected = devices.map((d) => d.id);
+        const provided = new Set(body.messages.map((m) => m.deviceId));
+        const missingDevices = expected.filter((id) => !provided.has(id));
+        const extraDevices = [...provided].filter((id) => !expected.includes(id));
+        if (missingDevices.length || extraDevices.length) {
+          throw Object.assign(
+            new ApiError(409, 'device_mismatch', 'Group device list is stale; re-fetch the devices'),
+            { missingDevices, extraDevices },
+          );
+        }
+
+        const expiresAt = body.expiresInSeconds
+          ? new Date(Date.now() + body.expiresInSeconds * 1000)
+          : null;
+        const envelopes: OutgoingEnvelope[] = body.messages.map((m) => ({
+          recipientDeviceId: m.deviceId,
+          senderAccountId: null,
+          senderDeviceId: null,
+          groupId: params.groupId,
           type: 'sealed',
           content: m.content,
           expiresAt,

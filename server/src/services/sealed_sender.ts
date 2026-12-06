@@ -145,6 +145,26 @@ export function issueSenderCertificate(
  * Every way of not matching — no key stored, wrong length, wrong bytes — is the
  * same `false`, so the caller cannot help but give them the same answer.
  */
+/**
+ * The key a sealed send to several accounts at once has to present: every
+ * recipient's access key, combined with XOR. This is how Signal's own
+ * multi-recipient sealed send was let in before group send endorsements: the
+ * sender has to hold the access key of *every* recipient, and the server
+ * learns nothing it did not already store.
+ *
+ * Null when any recipient accepts no sealed messages, so the whole send is
+ * refused and the sender falls back to the ordinary route.
+ */
+export function combinedAccessKey(stored: Array<Buffer | null>): Buffer | null {
+  if (stored.length === 0) return null;
+  const combined = Buffer.alloc(ACCESS_KEY_BYTES);
+  for (const key of stored) {
+    if (!key || key.length !== ACCESS_KEY_BYTES) return null;
+    for (let i = 0; i < ACCESS_KEY_BYTES; i++) combined[i]! ^= key[i]!;
+  }
+  return combined;
+}
+
 export function accessKeyMatches(stored: Buffer | null, presented: Buffer | null): boolean {
   if (!stored || !presented) return false;
   if (stored.length !== ACCESS_KEY_BYTES || presented.length !== ACCESS_KEY_BYTES) return false;

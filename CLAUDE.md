@@ -34,12 +34,14 @@ Daraus folgt bei jeder Funktion:
 
 Stand dieser Datei, Details in `docs/metadata-privacy-review.md`:
 
-* **Sealed Sender nur für Einzelchats, noch nicht auf echten Geräten
-  bestätigt.** Server, libsignal aus dem Quellcode und App-Seite sind da
-  (`docs/sealed-sender.md`). Aktiv nur, wenn der Server seine
-  Sealed-Sender-Schlüssel hat. Gruppen, die erste Nachricht eines Chats und
-  Kopien an eigene Geräte nennen den Absender weiterhin. Beworben wird nur das,
-  und erst nach der Bestätigung auf echten Geräten.
+* **Sealed Sender für Einzelchats, in Gruppen erst gebaut, nichts davon auf
+  echten Geräten bestätigt.** Server, libsignal aus dem Quellcode und App-Seite
+  sind da (`docs/sealed-sender.md`). Aktiv nur, wenn der Server seine
+  Sealed-Sender-Schlüssel hat. Gruppen gehen versiegelt nur, wenn der Absender
+  den Profilschlüssel jedes Mitglieds hat; Ankündigungen des Timers, die erste
+  Nachricht eines Chats und Kopien an eigene Geräte im Einzelchat nennen den
+  Absender weiterhin. Beworben wird nur Einzelchat, und erst nach der
+  Bestätigung auf echten Geräten; Gruppen erst nach eigener Bestätigung.
 * **„Einmal ansehen“ nur für Fotos, noch nicht auf echten Geräten bestätigt**
   (`docs/view-once.md`). Ein Bildschirmfoto verhindert sie nur auf Android;
   eine zweite Kamera nirgends. Mehr wird nicht versprochen.

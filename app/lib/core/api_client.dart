@@ -415,6 +415,26 @@ class PrivioApiClient {
         },
       );
 
+  /// A group message without a session and without a sender: one copy for
+  /// every device of every member, this device included. See
+  /// `server/src/routes/sealed_sender.ts`.
+  Future<Map<String, dynamic>> sendSealedGroupMessage({
+    required String groupId,
+    required String accessKey,
+    required List<Map<String, dynamic>> messages,
+    int? expiresInSeconds,
+  }) =>
+      _send(
+        'POST',
+        '/v1/messages/sealed/group/$groupId',
+        anonymous: true,
+        extraHeaders: {'unidentified-access-key': accessKey},
+        body: {
+          if (expiresInSeconds != null) 'expiresInSeconds': expiresInSeconds,
+          'messages': messages,
+        },
+      );
+
   Future<Map<String, dynamic>> sendGroupMessage({
     required String groupId,
     required List<Map<String, dynamic>> messages,
