@@ -41,6 +41,28 @@ export const usernameSchema = z
   .regex(/^[a-z0-9_.]{3,32}$/, 'must be 3-32 characters of a-z, 0-9, underscore or dot');
 
 /**
+ * The form two usernames share when one would be mistaken for the other.
+ *
+ * Separators out, zero as o, one as l, "rn" as m, "vv" as w — the look-alikes
+ * that survive a rule of a-z, 0-9, dot and underscore. Registration refuses a
+ * name whose form an account or a held name already has. The database computes
+ * the same thing as `username_skeleton()` (migration 045) and the two must
+ * agree, since one decides and the other finds.
+ *
+ * Deliberately short. Every pair added here is a real name somebody cannot
+ * have, so it lists only what is confusable in the faces a phone draws
+ * usernames in, not everything that has ever been called similar.
+ */
+export function usernameSkeleton(username: string): string {
+  return username
+    .replace(/[._]/g, '')
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'l')
+    .replace(/rn/g, 'm')
+    .replace(/vv/g, 'w');
+}
+
+/**
  * Passwords and PINs are stretched with Argon2id server-side, but a short PIN is
  * only ever a *local* lock — the account password must carry real entropy.
  */

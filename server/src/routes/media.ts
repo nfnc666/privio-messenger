@@ -197,10 +197,20 @@ function stickerRefusalMessage(refusal: ImageRefusal): string {
 export function mediaRoutes(storage: BlobStorage): FastifyPluginAsync {
   return async (app) => {
     const requireAuth = { preHandler: (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r) };
+    // Where a licence is sold, storing something is part of what is sold:
+    // every byte put here is kept at the operator's cost for weeks. An
+    // unlicensed account can still read what it has; it cannot add to it.
+    // A no-op on a server that sells nothing.
+    const requireLicensedAuth = {
+      preHandler: [
+        (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r),
+        (r: Parameters<typeof app.requireLicense>[0]) => app.requireLicense(r),
+      ],
+    };
 
     app.post(
       '/v1/media',
-      { ...requireAuth, bodyLimit: config.MAX_MEDIA_BYTES },
+      { ...requireLicensedAuth, bodyLimit: config.MAX_MEDIA_BYTES },
       async (request, reply) => {
         const { accountId } = auth(request);
         const body = request.body;

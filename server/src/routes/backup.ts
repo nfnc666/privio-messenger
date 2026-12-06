@@ -13,8 +13,20 @@ import { ApiError } from '../util/errors.js';
 export function backupRoutes(storage: BlobStorage): FastifyPluginAsync {
   return async (app) => {
     const requireAuth = { preHandler: (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r) };
+    // Where a licence is sold, storing something is part of what is sold:
+    // every byte put here is kept at the operator's cost for as long as the account lives. An
+    // unlicensed account can still read what it has; it cannot add to it.
+    // A no-op on a server that sells nothing.
+    // Reading a backup back and deleting it stay open: somebody whose licence
+    // lapsed must still be able to take their history with them.
+    const requireLicensedAuth = {
+      preHandler: [
+        (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r),
+        (r: Parameters<typeof app.requireLicense>[0]) => app.requireLicense(r),
+      ],
+    };
 
-    app.put('/v1/backup', { ...requireAuth, bodyLimit: config.MAX_BACKUP_BYTES }, async (request) => {
+    app.put('/v1/backup', { ...requireLicensedAuth, bodyLimit: config.MAX_BACKUP_BYTES }, async (request) => {
       const { accountId } = auth(request);
       const body = request.body;
       if (!Buffer.isBuffer(body) || body.length === 0) {

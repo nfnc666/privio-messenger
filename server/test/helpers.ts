@@ -1,3 +1,4 @@
+import { resetLoginThrottle } from '../src/services/login_throttle.js';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -66,6 +67,8 @@ export async function createHarness(
 }
 
 export async function truncateAll(): Promise<void> {
+  // Counted in memory, so emptying the tables does not empty it.
+  resetLoginThrottle();
   await pool.query(
     'TRUNCATE accounts, devices, sessions, contacts, blocks, groups, group_members, envelopes, media_objects, backups, licenses, admin_users RESTART IDENTITY CASCADE',
   );

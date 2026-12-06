@@ -153,6 +153,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     return reply.code(500).send({ error: 'internal_error', message: 'Something went wrong' });
   });
 
+  // Every answer says what it is and that it is nothing else. Without this a
+  // browser handed a JSON body may decide for itself that it is a page or a
+  // script; with it the declared type is the only one. The public pages set
+  // the same header themselves; this is for everything that is not one.
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('x-content-type-options', 'nosniff');
+  });
+
   app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send({ error: 'not_found', message: 'No such endpoint' }),
   );

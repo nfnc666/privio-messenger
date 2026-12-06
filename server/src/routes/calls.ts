@@ -10,7 +10,12 @@ import { iceConfiguration } from '../services/ice.js';
  * STUN or TURN server, and credentials for it.
  */
 const callRoutes: FastifyPluginAsync = async (app) => {
-  const requireAuth = { preHandler: (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r) };
+  const requireLicensedAuth = {
+    preHandler: [
+      (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r),
+      (r: Parameters<typeof app.requireLicense>[0]) => app.requireLicense(r),
+    ],
+  };
 
   /**
    * Authenticated, because TURN credentials are relay capacity: published
@@ -21,7 +26,11 @@ const callRoutes: FastifyPluginAsync = async (app) => {
    * the server that a call is about to happen, which is a piece of metadata it
    * otherwise does not get.
    */
-  app.get('/v1/calls/ice', requireAuth, async () => iceConfiguration());
+  // Licensed where a licence is sold. A TURN credential is the operator's
+  // bandwidth: handed to an account that has not paid, it is a relay anybody
+  // can sign up for. A call cannot be placed without a licence anyway — the
+  // signalling is a message — so this refuses nothing a caller could use.
+  app.get('/v1/calls/ice', requireLicensedAuth, async () => iceConfiguration());
 };
 
 export default callRoutes;

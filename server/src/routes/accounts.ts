@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { authenticator } from 'otplib';
 import { canStoreSecrets, openSecret, sealSecret } from '../services/totp.js';
+import { isLocked, recordFailure, recordSuccess } from '../services/login_throttle.js';
 import { pool, withTransaction } from '../db/pool.js';
 import { auth } from '../plugins/auth.js';
 import * as accounts from '../services/accounts.js';
@@ -25,6 +26,7 @@ import {
   parse,
   passwordSchema,
   usernameSchema,
+  usernameSkeleton,
   uuidSchema,
 } from '../util/validate.js';
 import { DISPLAY_NAME_LIMIT, cleanDisplayName, isTooLong } from '../services/display_name.js';
@@ -39,6 +41,29 @@ import { config, rateLimitFactor } from '../config.js';
  * own account is not an attempt at anything and must not spend the same
  * allowance a login does.
  */
+/**
+ * Whether a username is spoken for: by an account, by the list of held names,
+ * or by anything that would be read as one of them.
+ *
+ * The last is what stops `paul_miller` being registered beside `paul.miller`.
+ * It runs on the form both names share (`username_skeleton`, migration 045),
+ * which is indexed on accounts; the held names are a few rows.
+ */
+async function nameIsTaken(db: Pick<typeof pool, 'query'>, username: string): Promise<boolean> {
+  const { rows } = await db.query<{ taken: boolean }>(
+    `SELECT EXISTS (
+              SELECT 1 FROM accounts
+               WHERE username_skeleton(username) = username_skeleton($1) AND deleted_at IS NULL)
+         OR EXISTS (
+              SELECT 1 FROM accounts WHERE username = $1)
+         OR EXISTS (
+              SELECT 1 FROM reserved_usernames
+               WHERE username_skeleton(username) = username_skeleton($1)) AS taken`,
+    [username],
+  );
+  return rows[0]!.taken;
+}
+
 const guessable = {
   config: {
     rateLimit: {
@@ -157,15 +182,11 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
       return { username, available: false, reason: 'format' as const };
     }
 
-    const [existing, reserved] = await Promise.all([
-      accounts.findByUsername(username),
-      pool.query('SELECT 1 FROM reserved_usernames WHERE username = $1', [username]),
-    ]);
-
-    // A reserved name answers "taken" like any other, for the same reason
-    // registration does: the list is not confirmed to whoever is probing it,
-    // and the person signing up needs a different name either way.
-    const taken = existing !== null || reserved.rowCount === 1;
+    // "Taken" covers the name itself, a held name, and any name that would be
+    // read as either — see `nameIsTaken`. All three answer the same way: the
+    // list of held names is not confirmed to whoever is probing it, and the
+    // person signing up needs a different name whichever it was.
+    const taken = await nameIsTaken(pool, username);
     return { username, available: !taken, reason: taken ? ('taken' as const) : null };
   });
 
@@ -173,8 +194,11 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
   app.post('/v1/accounts', guessable, async (request, reply) => {
     const body = parse(registerSchema, request.body);
 
-    const existing = await accounts.findByUsername(body.username);
-    if (existing) throw ApiError.conflict('username_taken', 'That username is already in use');
+    // Refused early so nobody waits for a password hash to be told so. The
+    // check that decides is the one inside the transaction below.
+    if (await nameIsTaken(pool, body.username)) {
+      throw ApiError.conflict('username_taken', 'That username is already in use');
+    }
 
     // Reserved names are refused before the insert, and the answer is the same
     // "taken" every other collision gets. Saying "that one is reserved" would
@@ -185,16 +209,18 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
     // exists: @support and the rest have to be held empty. @botcreator stays on
     // it after bots were removed (migration 043), so nobody can take the name
     // and be mistaken for the assistant that once had it.
-    const { rowCount: reserved } = await pool.query(
-      'SELECT 1 FROM reserved_usernames WHERE username = $1',
-      [body.username],
-    );
-    if (reserved === 1) {
-      throw ApiError.conflict('username_taken', 'That username is already in use');
-    }
-
     const passwordHash = await hashSecret(body.password);
     const result = await withTransaction(async (client) => {
+      // Two people registering names that read alike at the same moment would
+      // both pass a check made before either had inserted: the unique index
+      // is on the name, and the names differ. A lock on the *form* makes the
+      // second wait for the first and then find it.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        `username:${usernameSkeleton(body.username)}`,
+      ]);
+      if (await nameIsTaken(client, body.username)) {
+        throw ApiError.conflict('username_taken', 'That username is already in use');
+      }
       const { rows } = await client
         .query<{ id: string }>(
           `INSERT INTO accounts (username, display_name, password_hash)
@@ -232,13 +258,36 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
     const body = parse(loginSchema, request.body);
     const account = await accounts.findByUsername(body.username);
 
+    // Too many wrong passwords for this name already, from anywhere: nothing
+    // more is tried against it for now — see `services/login_throttle.ts`.
+    // The password is not even looked at, so a right one tells a guesser
+    // nothing during the lock. The one thing still honoured is a duress code:
+    // somebody made to sign in after an attacker has spent the allowance must
+    // still be able to destroy the account, and a guesser who happens on it
+    // has destroyed what they were after.
+    if (isLocked(body.username)) {
+      if (account && (await accounts.matchesDuressCode(account, body.password))) {
+        const open = await liveSessionsFor(account.id);
+        await accounts.wipeAccount(account.id, storage);
+        await announceRevocation(bus, open, request.log);
+      } else if (!account) {
+        await verifySecret(await DUMMY_HASH_PROMISE, body.password);
+      }
+      throw ApiError.tooManyRequests(
+        'too_many_attempts',
+        'Too many failed sign-ins for this account. Try again later.',
+      );
+    }
+
     if (!account) {
       await verifySecret(await DUMMY_HASH_PROMISE, body.password);
+      recordFailure(body.username);
       throw ApiError.unauthorized('invalid_credentials', 'Username or password is incorrect');
     }
 
     const passwordOk = await verifySecret(account.password_hash, body.password);
     if (!passwordOk) {
+      recordFailure(body.username);
       // A duress code looks exactly like a wrong password from outside.
       if (await accounts.matchesDuressCode(account, body.password)) {
         // Read the sessions before the wipe removes them, then close every
@@ -258,10 +307,14 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
       // login rather than wave it through. Getting past a second factor whose
       // secret the server can no longer read is the same as not having one.
       if (secret === null || !authenticator.check(body.totpCode, secret)) {
+        // A six-digit code is the easier of the two secrets to guess; a
+        // guesser who has the password must not get a million tries at it.
+        recordFailure(body.username);
         throw ApiError.unauthorized('invalid_totp', 'Two-factor code is incorrect');
       }
     }
 
+    recordSuccess(body.username);
     const device = await withTransaction((client) => registerDevice(client, account.id, body.device));
     // Existing accounts reach the official channel here, on their next sign-in.
     // It runs once and then never again, because the offer row it writes is

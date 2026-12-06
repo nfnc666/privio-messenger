@@ -23,6 +23,14 @@ const stickerRoutes: FastifyPluginAsync = async (app) => {
   const requireAuth = {
     preHandler: (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r),
   };
+  // Making a pack and adding to one are publishing: gated where a licence is
+  // sold. Installing and using packs that exist are not.
+  const requireLicensedAuth = {
+    preHandler: [
+      (r: Parameters<typeof app.requireAuth>[0]) => app.requireAuth(r),
+      (r: Parameters<typeof app.requireLicense>[0]) => app.requireLicense(r),
+    ],
+  };
 
   /** Everything this account owns, plus everything it has installed. */
   app.get('/v1/sticker-packs', requireAuth, async (request) => {
@@ -53,7 +61,7 @@ const stickerRoutes: FastifyPluginAsync = async (app) => {
     };
   });
 
-  app.post('/v1/sticker-packs', requireAuth, async (request, reply) => {
+  app.post('/v1/sticker-packs', requireLicensedAuth, async (request, reply) => {
     const { accountId } = auth(request);
     const body = parse(
       z.object({ title: titleSchema, kind: z.enum(['sticker', 'emoji']) }),
@@ -182,7 +190,7 @@ const stickerRoutes: FastifyPluginAsync = async (app) => {
 
   // --- Items ----------------------------------------------------------------
 
-  app.post('/v1/sticker-packs/:id/items', requireAuth, async (request, reply) => {
+  app.post('/v1/sticker-packs/:id/items', requireLicensedAuth, async (request, reply) => {
     const { accountId } = auth(request);
     const params = parse(z.object({ id: uuidSchema }), request.params);
     const body = parse(
