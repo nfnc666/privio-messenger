@@ -41,6 +41,7 @@ class _Server {
   bool contactSync = false;
   List<Map<String, dynamic>> devices = [];
   Map<String, dynamic>? backup;
+  Map<String, dynamic> privacy = const {};
 
   http.Client client() => MockClient((request) async {
         final path = request.url.path;
@@ -60,7 +61,7 @@ class _Server {
             'avatarMediaId': null,
             'twoFactorEnabled': twoFactor,
             'duressCodeSet': false,
-            'privacy': const <String, dynamic>{},
+            'privacy': privacy,
           });
         }
         if (path == '/v1/accounts/me/blocks' || path == '/v1/blocks') {
@@ -158,6 +159,19 @@ Future<AppState> _signedIn(WidgetTester tester, _Server server, {bool sealed = f
 }
 
 void main() {
+  testWidgets('who reads the display name is what the server holds', (tester) async {
+    final server = _Server()..privacy = const {'displayName': 'nobody'};
+    final state = await _signedIn(tester, server);
+
+    await tester.pumpWidget(_dashboardOver(state));
+    await _settle(tester);
+    final row = find.byKey(const Key('dashboard-display-name'));
+    await tester.scrollUntilVisible(row, 120, scrollable: find.byType(Scrollable).first);
+
+    expect(find.descendant(of: row, matching: find.text('Display name')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('Nobody')), findsOneWidget);
+  });
+
   testWidgets('two-factor off reads Off, not a guess', (tester) async {
     final server = _Server()..twoFactor = false;
     final state = await _signedIn(tester, server);

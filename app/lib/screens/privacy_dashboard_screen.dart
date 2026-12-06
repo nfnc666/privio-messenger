@@ -178,6 +178,20 @@ class _PrivacyDashboardScreenState extends State<PrivacyDashboardScreen> {
                       : null,
                   tone: state.phone.loaded ? _Tone.neutral : _Tone.unknown,
                 ),
+                // Who sees the name behind the @username. Unknown until the
+                // account has been read, like the two-factor row above.
+                _Row(
+                  key: const Key('dashboard-display-name'),
+                  label: text.privacyDisplayName,
+                  value: state.security.twoFactorEnabled == null
+                      ? null
+                      : switch (state.security.displayNameVisibility) {
+                          'contacts' => text.privacyProfileStatusContacts,
+                          'nobody' => text.privacyProfileStatusNobody,
+                          _ => text.privacyProfileStatusEveryone,
+                        },
+                  tone: state.security.twoFactorEnabled == null ? _Tone.unknown : _Tone.neutral,
+                ),
                 _Row(
                   label: text.privacyDashboardContactSync,
                   value: state.phone.loaded
@@ -294,6 +308,7 @@ class _Row extends StatelessWidget {
     required this.value,
     required this.tone,
     this.subtitle,
+    super.key,
   });
 
   final String label;

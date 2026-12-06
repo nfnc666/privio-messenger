@@ -44,7 +44,7 @@ An account always reads its own name.
 
 | | |
 | --- | --- |
-| Implemented | Server rule at five places, app setting, five languages |
+| Implemented | Server rule at five places, app setting and a row in the privacy overview, five languages |
 | Tested automatically | `server/test/display_name_privacy.test.ts` (9), `app/test/display_name_visibility_test.dart` (5). Each rule broken once on purpose and its test went red: thirteen of thirteen |
 | Compiled | `tsc`, `flutter analyze` without findings |
 | Confirmed on a real device | **Not yet.** And the server only does this once it runs this code |

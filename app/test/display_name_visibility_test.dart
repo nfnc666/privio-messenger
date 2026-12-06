@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:privio/app.dart';
 import 'package:privio/core/api_client.dart';
 import 'package:privio/core/app_state.dart';
 import 'package:privio/core/privio_services.dart';
@@ -18,7 +17,6 @@ import 'package:privio/security/screen_shield.dart';
 import 'package:privio/services/backup_service.dart';
 import 'package:privio/services/channel_service.dart';
 import 'package:privio/services/messaging_service.dart';
-import 'package:privio/theme/accent.dart';
 import 'package:privio/theme/privio_theme.dart';
 
 import 'screen_shield_test.dart' show FakeShield;
