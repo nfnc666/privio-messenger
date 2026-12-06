@@ -1587,6 +1587,9 @@ class AppTextDe extends AppText {
   String get requestAccept => 'Annehmen';
 
   @override
+  String get chatJumpToLatest => 'Zur neuesten Nachricht';
+
+  @override
   String requestBanner(String name) {
     return '$name ist nicht in deinen Kontakten. Solange du nicht annimmst oder antwortest, erfährt die Person nicht, dass die Nachricht angekommen ist oder gelesen wurde.';
   }

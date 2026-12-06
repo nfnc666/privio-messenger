@@ -1588,6 +1588,9 @@ class AppTextEs extends AppText {
   String get requestAccept => 'Aceptar';
 
   @override
+  String get chatJumpToLatest => 'Ir al último mensaje';
+
+  @override
   String requestBanner(String name) {
     return '$name no está en tus contactos. Hasta que aceptes o respondas, no sabrá que el mensaje llegó ni que lo leíste.';
   }

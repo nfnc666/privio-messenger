@@ -2707,6 +2707,12 @@ abstract class AppText {
   /// **'Accept'**
   String get requestAccept;
 
+  /// No description provided for @chatJumpToLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to the latest message'**
+  String get chatJumpToLatest;
+
   /// No description provided for @requestBanner.
   ///
   /// In en, this message translates to:

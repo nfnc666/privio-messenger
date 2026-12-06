@@ -285,6 +285,12 @@ is gone rather than offering a choice that does not exist.
   and above the first message of all: *Today*, *Yesterday*, the weekday and
   date within this year (*Monday, 3 November*), the full date once the year is
   another. A bubble shows only the time; the pill is what says which day.
+- **An open chat reads what is in front of somebody.** A message that arrives
+  while the end of the chat is on screen is followed and marked read; one that
+  arrives while somebody has scrolled away, while Privio is not in front, or
+  while another screen covers the chat is neither. Scrolled away, a round
+  button at the lower right goes back to the end and wears the number of
+  messages that came in below (it pops in, `PrivioMotion.swap`).
 - **Actions never wear a tab's icon.** An app-bar button that looks like one of
   the five tabs reads as a way to that tab. Distribution lists use the
   outgoing-mail icon, not the Channels megaphone.

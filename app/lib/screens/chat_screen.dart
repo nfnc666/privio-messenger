@@ -123,6 +123,36 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// laid out is not knowable.
   final ItemScrollController _scroll = ItemScrollController();
 
+  /// Which items are on screen, so the chat knows whether its end is one of
+  /// them. Reading, following and the way back down all turn on that.
+  final ItemPositionsListener _positions = ItemPositionsListener.create();
+
+  /// Whether the newest message is on screen. A chat opens at its end unless
+  /// a search sent it elsewhere; the list corrects this once it is laid out.
+  late bool _atEnd = widget.jumpTo == null;
+
+  /// On its way to the end — after a new message while the end was in view,
+  /// or after the button. Until it gets there, "the end is not on screen" is
+  /// a moment of the scroll and not somebody having scrolled away.
+  bool _following = false;
+
+  /// False while Privio is not what is on the screen. Nothing is marked read
+  /// behind somebody's back: a message that arrives while the app is in the
+  /// background has not been seen, whatever chat was left open.
+  bool _foreground = true;
+
+  /// Whether this screen is the one on top. A chat under a profile, a picture
+  /// or a call is not being read.
+  bool _onTop = true;
+
+  /// How many messages the chat held when its end was last on screen, so the
+  /// way back down can say how many have come in since.
+  int _seenCount = 0;
+
+  /// The chat's length at the last build, to notice it growing. Null before
+  /// the first one, which is the chat opening and not a message arriving.
+  int? _knownLength;
+
   /// Which message a search sent us to, drawn lit until it is read. Cleared on
   /// the first touch, so it marks the message rather than staining it.
   String? _highlighted;
@@ -149,6 +179,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _highlighted = widget.jumpTo;
     _composer.addListener(_offerMentions);
+    _positions.itemPositions.addListener(_onScrolled);
     if (!widget.isGroup) {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_readVerification()));
     }
@@ -243,6 +274,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _voiceRebuild.dispose();
     _composer.removeListener(_offerMentions);
+    _positions.itemPositions.removeListener(_onScrolled);
     _composer.dispose();
     super.dispose();
   }
@@ -1202,6 +1234,48 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return at == -1 ? null : at + 1;
   }
 
+  /// The list moved, or was laid out: is its end on screen now?
+  void _onScrolled() {
+    if (!mounted) return;
+    final positions = _positions.itemPositions.value;
+    if (positions.isEmpty) return;
+    // Item zero is the encryption notice, so the newest message is the item
+    // numbered like the count. Any part of it showing counts as its end.
+    final atEnd = positions.any(
+      (position) => position.index >= _messageCount && position.itemLeadingEdge < 1,
+    );
+    if (!atEnd && _following) return;
+    if (atEnd) {
+      _following = false;
+      _seenCount = _messageCount;
+    }
+    if (atEnd != _atEnd) setState(() => _atEnd = atEnd);
+    if (atEnd) _readIfSeen();
+  }
+
+  /// Marks the chat read — if what arrived is really in front of somebody.
+  ///
+  /// The newest message on screen, Privio in the foreground, and this screen
+  /// the one on top. It used to happen only on a tap in the chat list, so a
+  /// reply that arrived while its chat was open stayed unread: no receipt
+  /// until the chat was left and opened again, and a count in the list for
+  /// messages already read. And the other way round it must not happen: a
+  /// receipt says "seen", and a chat left open on a phone in a pocket has
+  /// seen nothing.
+  void _readIfSeen() {
+    if (!mounted || !_atEnd || !_foreground || !_onTop) return;
+    final conversations = PrivioScope.of(context).conversations;
+    if (conversations.isHiddenPrivate(widget.accountId)) return;
+    if (conversations.unreadCount(widget.accountId) == 0) return;
+    conversations.markRead(widget.accountId);
+  }
+
+  /// Goes to the newest message and stays with it.
+  void _jumpToEnd() {
+    _following = true;
+    _scrollToEnd();
+  }
+
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.isAttached) return;
@@ -1356,6 +1430,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// decide.
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
+    _foreground = lifecycleState == AppLifecycleState.resumed;
+    // Back in front: what came in meanwhile is on screen now, if the end is.
+    if (_foreground) _readIfSeen();
     if (lifecycleState == AppLifecycleState.inactive ||
         lifecycleState == AppLifecycleState.paused ||
         lifecycleState == AppLifecycleState.hidden) {
@@ -1456,6 +1533,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final state = PrivioScope.of(context);
     final text = AppText.of(context);
+    // Asked here so this screen is rebuilt when something covers it or stops
+    // covering it: coming back from a profile or a picture is the chat being
+    // in front of somebody again.
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (onTop && !_onTop) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _readIfSeen());
+    }
+    _onTop = onTop;
 
     return ListenableBuilder(
       listenable: state.conversations,
@@ -1473,6 +1558,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         // conversation in order and neither applies to it.
         final messages = _isSaved(state) ? _savedEntries(state, all) : all;
         _messageCount = messages.length;
+        // Something arrived while the end was on screen: stay with it, and
+        // it has been seen. Scrolled away, the chat stays where it is — the
+        // button says how many came in — and nothing is marked read.
+        final known = _knownLength;
+        _knownLength = messages.length;
+        if (known == null) {
+          _seenCount = messages.length;
+        } else if (messages.length > known && _atEnd) {
+          _jumpToEnd();
+        }
+        if (state.conversations.unreadCount(widget.accountId) > 0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _readIfSeen());
+        }
+        final waiting = _atEnd
+            ? 0
+            : messages
+                .skip(_seenCount.clamp(0, messages.length))
+                .where((message) => !message.isMine && !message.isNotice)
+                .length;
         // A one-to-one chat whose safety number changed, on an account that
         // asked to be stopped rather than warned. Groups are not held: a group
         // key change is a different event with different causes, and locking
@@ -1718,12 +1822,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               Expanded(
                 // The highlight is a pointer, not a state: the first touch in
                 // the transcript means it has been seen.
-                child: Listener(
+                child: Stack(
+                  children: [
+                Listener(
                   onPointerDown: (_) {
+                    // A finger on the list is somebody deciding where it
+                    // goes; the chat stops taking them to the end.
+                    _following = false;
                     if (_highlighted != null) setState(() => _highlighted = null);
                   },
                   child: ScrollablePositionedList.builder(
                     itemScrollController: _scroll,
+                    itemPositionsListener: _positions,
                     // The first paint lands where it belongs, rather than at
                     // the top for one frame and then jumping.
                     initialScrollIndex: _initialIndex(messages),
@@ -1810,6 +1920,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       );
                     },
                   ),
+                ),
+                    // The way back down, once the end is out of sight. It
+                    // pops in where the thumb is, and carries the number of
+                    // messages that came in below.
+                    Positioned(
+                      right: PrivioSpacing.gutter,
+                      bottom: PrivioSpacing.md,
+                      child: AnimatedSwitcher(
+                        duration: PrivioMotion.quick,
+                        transitionBuilder: PrivioMotion.swap(context),
+                        child: _atEnd
+                            ? const SizedBox.shrink(key: ValueKey('at-end'))
+                            : _JumpToEnd(
+                                key: const ValueKey('jump-to-end'),
+                                waiting: waiting,
+                                onPressed: _jumpToEnd,
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               // The chat is held because the safety number changed and the
@@ -2313,6 +2443,63 @@ class _TimerChip extends StatelessWidget {
 /// person who was there yesterday, and this account asked to be stopped at that
 /// point rather than warned past it. The way out is the number, so the banner
 /// is the way to it.
+/// A round button over the transcript that goes to its end, with the number
+/// of messages that arrived there since it was last in view.
+class _JumpToEnd extends StatelessWidget {
+  const _JumpToEnd({required this.waiting, required this.onPressed, super.key});
+
+  final int waiting;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Tooltip(
+          message: AppText.of(context).chatJumpToLatest,
+          child: Material(
+            color: PrivioColors.surfaceHigh,
+            shape: const CircleBorder(side: BorderSide(color: PrivioColors.border)),
+            elevation: 2,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onPressed,
+              child: const SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(Icons.keyboard_arrow_down_rounded, color: PrivioColors.textPrimary),
+              ),
+            ),
+          ),
+        ),
+        if (waiting > 0)
+          Positioned(
+            top: -6,
+            right: -2,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: context.accents.accent,
+                  borderRadius: const BorderRadius.all(PrivioRadius.pill),
+                ),
+                child: Text(
+                  '$waiting',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: PrivioColors.background,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// The day, on its own line between the last message of one and the first of
 /// the next.
 class _DayDivider extends StatelessWidget {

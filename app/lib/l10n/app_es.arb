@@ -434,6 +434,7 @@
   "chatsSectionRequests": "Solicitudes",
   "chatsSectionPinned": "Fijados",
   "requestAccept": "Aceptar",
+  "chatJumpToLatest": "Ir al último mensaje",
   "requestBanner": "{name} no está en tus contactos. Hasta que aceptes o respondas, no sabrá que el mensaje llegó ni que lo leíste.",
   "requestAccepted": "{name} ya está en tus contactos.",
   "chatsMarkUnread": "Marcar como no leído",

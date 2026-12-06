@@ -434,6 +434,7 @@
   "chatsSectionRequests": "Anfragen",
   "chatsSectionPinned": "Angeheftet",
   "requestAccept": "Annehmen",
+  "chatJumpToLatest": "Zur neuesten Nachricht",
   "requestBanner": "{name} ist nicht in deinen Kontakten. Solange du nicht annimmst oder antwortest, erfährt die Person nicht, dass die Nachricht angekommen ist oder gelesen wurde.",
   "requestAccepted": "{name} ist jetzt in deinen Kontakten.",
   "chatsMarkUnread": "Als ungelesen markieren",

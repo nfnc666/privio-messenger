@@ -434,6 +434,7 @@
   "chatsSectionRequests": "Demandes",
   "chatsSectionPinned": "Épinglées",
   "requestAccept": "Accepter",
+  "chatJumpToLatest": "Aller au dernier message",
   "requestBanner": "{name} ne fait pas partie de vos contacts. Tant que vous n’acceptez pas ou ne répondez pas, cette personne ne sait pas que le message est arrivé ni que vous l’avez lu.",
   "requestAccepted": "{name} fait maintenant partie de vos contacts.",
   "chatsMarkUnread": "Marquer comme non lu",

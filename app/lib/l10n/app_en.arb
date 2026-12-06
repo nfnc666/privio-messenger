@@ -694,6 +694,7 @@
   "chatsSectionRequests": "Requests",
   "chatsSectionPinned": "Pinned",
   "requestAccept": "Accept",
+  "chatJumpToLatest": "Jump to the latest message",
   "requestBanner": "{name} is not in your contacts. Until you accept or reply, they are not told that this arrived or that you read it.",
   "@requestBanner": {
     "placeholders": {

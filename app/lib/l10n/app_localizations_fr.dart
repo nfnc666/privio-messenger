@@ -1590,6 +1590,9 @@ class AppTextFr extends AppText {
   String get requestAccept => 'Accepter';
 
   @override
+  String get chatJumpToLatest => 'Aller au dernier message';
+
+  @override
   String requestBanner(String name) {
     return '$name ne fait pas partie de vos contacts. Tant que vous n’acceptez pas ou ne répondez pas, cette personne ne sait pas que le message est arrivé ni que vous l’avez lu.';
   }

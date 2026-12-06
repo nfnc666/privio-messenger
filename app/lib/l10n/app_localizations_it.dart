@@ -1592,6 +1592,9 @@ class AppTextIt extends AppText {
   String get requestAccept => 'Accetta';
 
   @override
+  String get chatJumpToLatest => 'Vai all’ultimo messaggio';
+
+  @override
   String requestBanner(String name) {
     return '$name non è tra i tuoi contatti. Finché non accetti o rispondi, non saprà che il messaggio è arrivato né che l’hai letto.';
   }

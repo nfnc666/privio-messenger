@@ -93,6 +93,27 @@ a random ID, no address-book upload, no plaintext exception for bots.
 - **Tests:** `app/test/contact_requests_test.dart`. Every rule above was broken
   on purpose once and the matching test went red.
 
+## Reading in an open chat
+
+- **Was:** a chat was marked read by a tap on its row in the chat list and by
+  nothing else. A reply that arrived while its chat was open stayed unread —
+  no receipt until the chat was left and opened again, a count in the list for
+  messages already seen — and landed below the fold with nothing to say so. A
+  chat opened from a contact or a profile was not marked read at all.
+- **Now:** the chat screen marks itself read when the newest message is on
+  screen, Privio is in the foreground and the chat is the screen on top. A
+  receipt says "seen", so each of the three is required: scrolled up, in the
+  app switcher, or under a profile or a picture, nothing is marked and no
+  receipt goes out. Coming back to the end, to the app or to the chat marks
+  what is then in view.
+- **Following:** a message that arrives while the end is in view scrolls into
+  view. Scrolled away, the chat stays where it is and a button offers the way
+  back down, with the number of messages that arrived there.
+- **Requests** stay as they were: reading one sends its sender nothing.
+- **Server:** unchanged.
+- **Tests:** `app/test/chat_live_reading_test.dart`. Every rule above was broken
+  on purpose once and the matching test went red.
+
 ## Marking a chat unread
 
 - **Where:** a long press on a row in the chat list. A read chat offers "Mark

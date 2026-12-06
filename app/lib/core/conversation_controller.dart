@@ -368,6 +368,11 @@ class ConversationController extends ChangeNotifier {
   List<Message> messagesWith(String accountId) =>
       _services.store.conversationWith(accountId)?.messages ?? const [];
 
+  /// How many messages in [conversationId] have arrived and not been read
+  /// here. What an open chat asks before it marks anything read.
+  int unreadCount(String conversationId) =>
+      _services.store.conversationWith(conversationId)?.unreadCount ?? 0;
+
   ChatSummary _summarise(Conversation conversation) {
     final last = conversation.lastMessage;
     return ChatSummary(

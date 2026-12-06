@@ -1579,6 +1579,9 @@ class AppTextEn extends AppText {
   String get requestAccept => 'Accept';
 
   @override
+  String get chatJumpToLatest => 'Jump to the latest message';
+
+  @override
   String requestBanner(String name) {
     return '$name is not in your contacts. Until you accept or reply, they are not told that this arrived or that you read it.';
   }
