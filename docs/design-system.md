@@ -281,6 +281,10 @@ is gone rather than offering a choice that does not exist.
   last and in a card of their own, leaving and deleting. What can be set
   comes before a list that may be long, and nothing that ends something
   shares a card with a row somebody taps every day.
+- **Days in a chat:** a small centred pill names the day wherever it changes,
+  and above the first message of all: *Today*, *Yesterday*, the weekday and
+  date within this year (*Monday, 3 November*), the full date once the year is
+  another. A bubble shows only the time; the pill is what says which day.
 - **Actions never wear a tab's icon.** An app-bar button that looks like one of
   the five tabs reads as a way to that tab. Distribution lists use the
   outgoing-mail icon, not the Channels megaphone.

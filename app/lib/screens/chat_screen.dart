@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import '../core/failure.dart';
 import '../core/sticker_controller.dart';
 import '../crypto/safety_number.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/chat_text.dart';
 import '../l10n/failure_text.dart';
 import '../models/channel.dart';
 import '../models/models.dart';
@@ -1211,6 +1213,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   /// How many rows the list has, kept so a scroll-to-end has something to aim
   /// at from outside the build.
   int _messageCount = 0;
@@ -1730,9 +1735,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       final drawn = _drawn ??= {
                         for (final m in messages) m.clientId ?? m.id,
                       };
+                      // A line where the day changes, and above the first
+                      // message of all. A bubble carries only the time, and
+                      // "14:02" under "23:50" said nothing about which day
+                      // either was. Part of the message's own item, so no
+                      // index moves and a jump to a search hit lands as before.
+                      final startsDay = index == 1 ||
+                          !_sameDay(messages[index - 2].sentAt, message.sentAt);
                       // In from its own side: what you sent from the right,
                       // what arrived from the left, as the bubbles sit.
-                      return Appear(
+                      final bubble = Appear(
                         play: drawn.add(message.clientId ?? message.id),
                         from: Offset(
                           message.isMine ? PrivioMotion.travel : -PrivioMotion.travel,
@@ -1787,6 +1799,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                   (message.isMine ? state.accountId : message.senderAccountId)!,
                                 )),
                         ),
+                      );
+                      if (!startsDay) return bubble;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _DayDivider(dayWords(text, message.sentAt, now: clock.now())),
+                          bubble,
+                        ],
                       );
                     },
                   ),
@@ -2293,6 +2313,36 @@ class _TimerChip extends StatelessWidget {
 /// person who was there yesterday, and this account asked to be stopped at that
 /// point rather than warned past it. The way out is the number, so the banner
 /// is the way to it.
+/// The day, on its own line between the last message of one and the first of
+/// the next.
+class _DayDivider extends StatelessWidget {
+  const _DayDivider(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: PrivioSpacing.md),
+        child: Center(
+          child: Container(
+            key: const Key('chat-day'),
+            padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.md, vertical: 4),
+            decoration: const BoxDecoration(
+              color: PrivioColors.surface,
+              borderRadius: BorderRadius.all(PrivioRadius.pill),
+            ),
+            child: Text(
+              label,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: PrivioColors.textSecondary),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Above the composer of a contact request: what the sender knows so far,
 /// and the two answers.
 class _RequestBanner extends StatelessWidget {

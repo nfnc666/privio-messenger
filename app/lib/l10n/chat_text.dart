@@ -44,6 +44,33 @@ String _format(DateFormat Function() build, DateTime at) {
   }
 }
 
+/// The day a run of messages belongs to, for the line between two days in a
+/// chat: "Today", "Yesterday", "Monday, 3 November", "3 November 2025".
+///
+/// The weekday while the year is this one — which Monday is what somebody
+/// scrolling back is trying to find — and the year once it is not. [now] is
+/// passed in so the answer can be checked on any day.
+String dayWords(AppText text, DateTime day, {required DateTime now}) {
+  bool same(DateTime other) =>
+      day.year == other.year && day.month == other.month && day.day == other.day;
+  if (same(now)) return text.dayToday;
+  // The calendar day before, not twenty-four hours ago: across a clock change
+  // those are different days.
+  if (same(DateTime(now.year, now.month, now.day - 1))) return text.dayYesterday;
+  return day.year == now.year
+      ? _formatDay(() => DateFormat.MMMMEEEEd(text.localeName), day)
+      : _formatDay(() => DateFormat.yMMMMd(text.localeName), day);
+}
+
+/// As [_format], for a day: without the locale's symbols it is still a date.
+String _formatDay(DateFormat Function() build, DateTime day) {
+  try {
+    return build().format(day);
+  } on Object {
+    return DateFormat('yyyy-MM-dd').format(day);
+  }
+}
+
 /// A date and a time together, the way the reader's language writes both.
 ///
 /// Used by the security activity list, where "yesterday" is not enough: the
