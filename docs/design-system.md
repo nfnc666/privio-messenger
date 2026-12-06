@@ -266,6 +266,12 @@ is gone rather than offering a choice that does not exist.
   disappearing, location), *access* (screen lock, two-factor, duress code,
   private chats, screen shield, security activity), *identity* and *calls*.
   `test/settings_layout_test.dart` holds this order.
+- **Chat list in parts:** Saved first, then *Requests* (somebody who is not a
+  contact wrote; the row carries *Accept* and *Block*), *Pinned*, *Unread*
+  and *Chats*, each under a small heading. Every chat is in exactly one part —
+  a pinned chat with something new stays under *Pinned*. A heading appears
+  only when there are at least two parts to tell apart, and never under the
+  *Unread* or *Groups* filter or a search, which show one plain list.
 - **Actions never wear a tab's icon.** An app-bar button that looks like one of
   the five tabs reads as a way to that tab. Distribution lists use the
   outgoing-mail icon, not the Channels megaphone.

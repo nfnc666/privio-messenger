@@ -230,24 +230,38 @@ class _ChatsScreenState extends State<ChatsScreen> {
   /// The list as it is drawn when nothing narrows it: headings (a `String`)
   /// and rows (a [ChatSummary]), in order.
   ///
-  /// Requests come first, under their own heading, because they are the rows
-  /// waiting for an answer; everything else follows under "Chats". With no
-  /// request there is nothing to tell apart, and no heading — a caption over
-  /// a list with one part is a caption about nothing.
+  /// Saved first, as ever. Then what waits for an answer (requests), what
+  /// somebody put on top themselves (pinned), what has something new in it
+  /// (unread), and the rest. Each chat is in exactly one part: a pinned chat
+  /// with something new stays under Pinned, where its owner put it, and its
+  /// count says the rest.
+  ///
+  /// A heading only where there is something to tell apart. A list that is
+  /// all one part gets none — a caption over the only part of a list is a
+  /// caption about nothing.
   static List<Object> _sectioned(AppText text, List<ChatSummary> chats) {
-    final requests = [for (final chat in chats) if (chat.isRequest) chat];
-    if (requests.isEmpty) return chats;
-    final saved = [for (final chat in chats) if (chat.isSaved) chat];
-    final rest = [
-      for (final chat in chats)
-        if (!chat.isRequest && !chat.isSaved) chat,
-    ];
+    final saved = <ChatSummary>[];
+    final parts = <String, List<ChatSummary>>{
+      text.chatsSectionRequests: [],
+      text.chatsSectionPinned: [],
+      text.chatsFilterUnread: [],
+      text.navChats: [],
+    };
+    for (final chat in chats) {
+      final part = switch (chat) {
+        ChatSummary(isSaved: true) => saved,
+        ChatSummary(isRequest: true) => parts[text.chatsSectionRequests]!,
+        ChatSummary(pinned: true) => parts[text.chatsSectionPinned]!,
+        ChatSummary(hasUnread: true) => parts[text.chatsFilterUnread]!,
+        _ => parts[text.navChats]!,
+      };
+      part.add(chat);
+    }
+    parts.removeWhere((_, rows) => rows.isEmpty);
+    if (parts.length < 2) return chats;
     return [
       ...saved,
-      text.chatsSectionRequests,
-      ...requests,
-      if (rest.isNotEmpty) text.navChats,
-      ...rest,
+      for (final MapEntry(key: heading, value: rows) in parts.entries) ...[heading, ...rows],
     ];
   }
 

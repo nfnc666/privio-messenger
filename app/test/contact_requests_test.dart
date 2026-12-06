@@ -284,6 +284,8 @@ void main() {
       final state = await aliceWith(server);
       wrote(state, 'carol');
       wrote(state, 'bob');
+      // Read, so Carol is an ordinary chat and not one with something new.
+      state.services.store.markRead('account-carol');
       await tester.runAsync(state.conversations.refreshContacts);
 
       await tester.pumpWidget(wrap(const ChatsScreen(), state));
