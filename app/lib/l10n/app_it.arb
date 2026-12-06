@@ -1584,5 +1584,17 @@
   "pinAttemptsLeft": "{count, plural, =1{Ancora 1 codice errato e l'account viene eliminato.} other{Ancora {count} codici errati e l'account viene eliminato.}}",
   "authRandomUsername": "Suggerisci un nome casuale",
   "authRandomUsernameNote": "Un nome casuale non dice nulla di te. Tocca di nuovo per un altro.",
-  "requestLookalike": "Attenzione: non è il tuo contatto {contact}. È un altro account con lo stesso nome: @{username}."
+  "requestLookalike": "Attenzione: non è il tuo contatto {contact}. È un altro account con lo stesso nome: @{username}.",
+  "photoViewOnce": "Visualizza una volta",
+  "photoViewOnceCaptionHint": "Nessuna didascalia con «Visualizza una volta»",
+  "viewOnceOlderBuilds": "📷 Una foto da vedere una sola volta. Aggiorna Privio per aprirla.",
+  "bubbleViewOnce": "Foto · visualizza una volta",
+  "bubbleViewOnceTap": "Tocca per vederla. Poi sparisce.",
+  "bubbleViewOnceOpened": "Aperta",
+  "bubbleViewOnceMine": "Nemmeno tu puoi aprirla.",
+  "viewOnceNoteBlocked": "Finché è aperta, screenshot e registrazioni dello schermo sono bloccati. Una fotocamera puntata sullo schermo no.",
+  "viewOnceNoteDetects": "Questo telefono non può bloccare uno screenshot. Durante una registrazione o una duplicazione dello schermo la foto viene coperta.",
+  "viewOnceNoteNone": "Su questo dispositivo non è possibile bloccare gli screenshot.",
+  "viewOnceGone": "È già stata eliminata da questo dispositivo. Appena chiudi, sparisce.",
+  "savedViewOnceRefused": "Una foto da vedere una sola volta non si può salvare."
 }

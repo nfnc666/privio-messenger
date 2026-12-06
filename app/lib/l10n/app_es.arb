@@ -1584,5 +1584,17 @@
   "pinAttemptsLeft": "{count, plural, =1{1 código erróneo más borra la cuenta.} other{{count} códigos erróneos más borran la cuenta.}}",
   "authRandomUsername": "Sugerir un nombre aleatorio",
   "authRandomUsernameNote": "Un nombre aleatorio no dice nada sobre ti. Toca otra vez para otro.",
-  "requestLookalike": "Cuidado: no es tu contacto {contact}. Es otra cuenta con el mismo nombre: @{username}."
+  "requestLookalike": "Cuidado: no es tu contacto {contact}. Es otra cuenta con el mismo nombre: @{username}.",
+  "photoViewOnce": "Ver una vez",
+  "photoViewOnceCaptionHint": "Sin texto en «Ver una vez»",
+  "viewOnceOlderBuilds": "📷 Una foto que se puede ver una vez. Actualiza Privio para abrirla.",
+  "bubbleViewOnce": "Foto · ver una vez",
+  "bubbleViewOnceTap": "Toca para verla. Después desaparece.",
+  "bubbleViewOnceOpened": "Abierta",
+  "bubbleViewOnceMine": "Tampoco tú puedes abrirla.",
+  "viewOnceNoteBlocked": "Mientras esté abierta, las capturas y grabaciones de pantalla están bloqueadas. Una cámara que apunte a la pantalla, no.",
+  "viewOnceNoteDetects": "Este teléfono no puede bloquear una captura. Mientras se graba o se duplica la pantalla, la foto queda tapada.",
+  "viewOnceNoteNone": "En este dispositivo no se pueden bloquear las capturas.",
+  "viewOnceGone": "Ya se ha borrado de este dispositivo. En cuanto cierres, desaparece.",
+  "savedViewOnceRefused": "Una foto para ver una vez no se puede guardar."
 }

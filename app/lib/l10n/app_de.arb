@@ -1584,5 +1584,17 @@
   "pinAttemptsLeft": "{count, plural, =1{Noch 1 falscher Code, dann wird das Konto gelöscht.} other{Noch {count} falsche Codes, dann wird das Konto gelöscht.}}",
   "authRandomUsername": "Zufälligen Namen vorschlagen",
   "authRandomUsernameNote": "Ein zufälliger Name verrät nichts über dich. Tippe noch einmal für einen anderen.",
-  "requestLookalike": "Achtung: Das ist nicht dein Kontakt {contact}. Es ist ein anderes Konto mit demselben Namen: @{username}."
+  "requestLookalike": "Achtung: Das ist nicht dein Kontakt {contact}. Es ist ein anderes Konto mit demselben Namen: @{username}.",
+  "photoViewOnce": "Einmal ansehen",
+  "photoViewOnceCaptionHint": "Keine Bildunterschrift bei „Einmal ansehen“",
+  "viewOnceOlderBuilds": "📷 Ein Foto, das man einmal ansehen kann. Aktualisiere Privio, um es zu öffnen.",
+  "bubbleViewOnce": "Foto · einmal ansehen",
+  "bubbleViewOnceTap": "Zum Ansehen tippen. Danach ist es weg.",
+  "bubbleViewOnceOpened": "Geöffnet",
+  "bubbleViewOnceMine": "Auch du kannst es nicht öffnen.",
+  "viewOnceNoteBlocked": "Solange das offen ist, sind Bildschirmfotos und Bildschirmaufnahmen gesperrt. Eine Kamera, die auf den Bildschirm zeigt, nicht.",
+  "viewOnceNoteDetects": "Dieses Telefon kann ein Bildschirmfoto nicht verhindern. Während einer Bildschirmaufnahme oder Spiegelung wird das Foto verdeckt.",
+  "viewOnceNoteNone": "Auf diesem Gerät lassen sich Bildschirmfotos nicht sperren.",
+  "viewOnceGone": "Auf diesem Gerät ist es schon gelöscht. Sobald du das schließt, ist es weg.",
+  "savedViewOnceRefused": "Ein Foto zum einmaligen Ansehen lässt sich nicht speichern."
 }

@@ -2612,5 +2612,17 @@
   "authRandomUsername": "Suggest a random name",
   "authRandomUsernameNote": "A random name says nothing about you. Tap again for another.",
   "requestLookalike": "Careful: this is not your contact {contact}. It is a different account with the same name: @{username}.",
-  "@requestLookalike": {"placeholders": {"contact": {"type": "String"}, "username": {"type": "String"}}}
+  "@requestLookalike": {"placeholders": {"contact": {"type": "String"}, "username": {"type": "String"}}},
+  "photoViewOnce": "View once",
+  "photoViewOnceCaptionHint": "No caption on a photo viewed once",
+  "viewOnceOlderBuilds": "📷 A photo that can be viewed once. Update Privio to open it.",
+  "bubbleViewOnce": "Photo · view once",
+  "bubbleViewOnceTap": "Tap to view. It is gone afterwards.",
+  "bubbleViewOnceOpened": "Opened",
+  "bubbleViewOnceMine": "You cannot open it either.",
+  "viewOnceNoteBlocked": "Screenshots and screen recordings are blocked while this is open. A camera pointed at the screen is not.",
+  "viewOnceNoteDetects": "This phone cannot block a screenshot. During a screen recording or mirroring, the photo is covered.",
+  "viewOnceNoteNone": "Screenshots cannot be blocked on this device.",
+  "viewOnceGone": "It is already deleted from this device. Once you close this, it is gone.",
+  "savedViewOnceRefused": "A photo meant to be viewed once cannot be saved."
 }

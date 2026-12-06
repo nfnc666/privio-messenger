@@ -17,6 +17,7 @@ a random ID, no address-book upload, no plaintext exception for bots.
 | Trust level visible in the chat and contact lists | **done on this branch** (was: chat header only) | small mark in list rows derived from the existing `VerificationState`, see below |
 | Mark a chat as unread | **done on this branch** | local flag, never sent, see below |
 | Message requests from people who are not contacts | **done on this branch** (was: a stranger's chat looked like any other, and was sent receipts) | decided on the device from the contact list; no server change, see below |
+| Photo that can be viewed once | **done on this branch** | own payload type `once`; no key kept anywhere after opening; see `docs/view-once.md` |
 | Group calls | 1:1 calls only | needs an SFU and end-to-end media keys; separate design document first |
 
 ## Editing a message

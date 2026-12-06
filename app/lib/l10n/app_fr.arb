@@ -1584,5 +1584,17 @@
   "pinAttemptsLeft": "{count, plural, =1{Encore 1 code erroné et le compte est supprimé.} other{Encore {count} codes erronés et le compte est supprimé.}}",
   "authRandomUsername": "Proposer un nom aléatoire",
   "authRandomUsernameNote": "Un nom aléatoire ne dit rien sur toi. Touche encore pour un autre.",
-  "requestLookalike": "Attention : ce n'est pas ton contact {contact}. C'est un autre compte portant le même nom : @{username}."
+  "requestLookalike": "Attention : ce n'est pas ton contact {contact}. C'est un autre compte portant le même nom : @{username}.",
+  "photoViewOnce": "Voir une fois",
+  "photoViewOnceCaptionHint": "Pas de légende avec « Voir une fois »",
+  "viewOnceOlderBuilds": "📷 Une photo à voir une seule fois. Mettez Privio à jour pour l’ouvrir.",
+  "bubbleViewOnce": "Photo · voir une fois",
+  "bubbleViewOnceTap": "Touchez pour la voir. Ensuite, elle disparaît.",
+  "bubbleViewOnceOpened": "Ouverte",
+  "bubbleViewOnceMine": "Vous non plus ne pouvez pas l’ouvrir.",
+  "viewOnceNoteBlocked": "Tant que c’est ouvert, les captures et enregistrements d’écran sont bloqués. Un appareil photo pointé sur l’écran, non.",
+  "viewOnceNoteDetects": "Ce téléphone ne peut pas bloquer une capture d’écran. Pendant un enregistrement ou une recopie de l’écran, la photo est masquée.",
+  "viewOnceNoteNone": "Sur cet appareil, les captures d’écran ne peuvent pas être bloquées.",
+  "viewOnceGone": "Elle est déjà supprimée de cet appareil. Dès que vous fermez, elle disparaît.",
+  "savedViewOnceRefused": "Une photo à voir une seule fois ne peut pas être enregistrée."
 }
