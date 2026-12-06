@@ -164,6 +164,8 @@ Where it is used:
   90 ms after the last. Under a second in all.
 - **Tabs** fade up from the black behind them as they rise into place, and the
   chosen tab's icon pops.
+- **A group's members** fill a row at a time when the list loads, as the
+  chat list does.
 - **Things that are there for a while** — the two answers under a contact
   request, the banner above a request's composer — open the room they take and
   close it again (`Reveal`), so what is below slides rather than jumps.
@@ -272,6 +274,13 @@ is gone rather than offering a choice that does not exist.
   a pinned chat with something new stays under *Pinned*. A heading appears
   only when there are at least two parts to tell apart, and never under the
   *Unread* or *Groups* filter or a search, which show one plain list.
+- **A group's page:** picture, name and description; then *Settings* (the
+  disappearing timer for everybody, rename and description for an admin);
+  then the members, admins first, each admin wearing a small *Admin* badge
+  beside the name (`RoleBadge`) with the address on the line below; then,
+  last and in a card of their own, leaving and deleting. What can be set
+  comes before a list that may be long, and nothing that ends something
+  shares a card with a row somebody taps every day.
 - **Actions never wear a tab's icon.** An app-bar button that looks like one of
   the five tabs reads as a way to that tab. Distribution lists use the
   outgoing-mail icon, not the Channels megaphone.

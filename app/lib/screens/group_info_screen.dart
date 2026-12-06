@@ -14,9 +14,11 @@ import '../l10n/notice_text.dart';
 import '../data/message_store.dart';
 import '../theme/accent.dart';
 import '../theme/privio_colors.dart';
+import '../widgets/appear.dart';
 import '../widgets/avatar.dart';
 import '../widgets/disappearing_timer_sheet.dart';
 import '../widgets/privio_back_button.dart';
+import '../widgets/role_badge.dart';
 import '../widgets/settings_row.dart';
 import 'contact_profile_screen.dart';
 
@@ -37,6 +39,10 @@ class GroupInfoScreen extends StatefulWidget {
 
 class _GroupInfoScreenState extends State<GroupInfoScreen> {
   List<GroupMember>? _members;
+
+  /// The member rows come in a beat apart when the list first loads, as the
+  /// chat list does; a member added later arrives alone.
+  final _entrances = Entrances();
   /// Why the member list could not be loaded, or null when it was. A case,
   /// not a sentence: the sentence belongs to whoever is reading the screen.
   Failure? _loadFailure;
@@ -370,18 +376,27 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     return yes ?? false;
   }
 
-  /// "You · admin", "@bruno", and the two in between.
-  static String _memberLine(AppText text, GroupMember member, {required bool mine}) {
-    final who = mine ? text.groupYouSuffix : '@${member.username}';
-    return member.isAdmin ? '$who · ${text.groupAdminSuffix}' : who;
-  }
+  /// Who a row is: "You", or the address. The role is a badge beside the name,
+  /// not the end of this line — see [RoleBadge].
+  static String _memberLine(AppText text, GroupMember member, {required bool mine}) =>
+      mine ? text.groupYouSuffix : '@${member.username}';
+
+  /// Admins first, each part in the order the server gave: who runs a group
+  /// is the first thing somebody opening its member list wants to know.
+  static List<GroupMember> _adminsFirst(List<GroupMember> members) => [
+        for (final member in members)
+          if (member.isAdmin) member,
+        for (final member in members)
+          if (!member.isAdmin) member,
+      ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = PrivioScope.of(context);
     final group = state.conversations.groupInfo(widget.groupId);
-    final members = _members ?? const <GroupMember>[];
+    final members = _adminsFirst(_members ?? const <GroupMember>[]);
+    _entrances.see(members.map((member) => member.accountId));
     final admin = _amAdmin(state);
     final text = AppText.of(context);
 
@@ -462,12 +477,64 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: PrivioSpacing.xxl),
+                // What can be set, before who is here. The timer used to sit
+                // under the member list — in a group of fifty, fifty rows
+                // below the name — and renaming shared a card with leaving.
+                SettingsSection(
+                  caption: text.settingsTitle,
+                  children: [
+                    SettingsRow(
+                      icon: Icons.timer_outlined,
+                      label: text.disappearingTitle,
+                      // The effective duration — what messages sent here
+                      // actually get — rather than the group's own field,
+                      // which may be "whatever the account says".
+                      value: switch (state.conversations.disappearAfter(widget.groupId)) {
+                        final timer? => describeDuration(text, timer),
+                        null => text.disappearingOff,
+                      },
+                      // And where that number comes from, because the two
+                      // read identically otherwise: a group showing "1 hour"
+                      // because it was set to one hour and a group showing it
+                      // because the account default says so behave
+                      // differently the next time that default changes.
+                      subtitle: state.conversations.chatTimer(widget.groupId).explicit
+                          ? null
+                          : text.disappearingFollowsDefault,
+                      // Still tappable for a member, and it says why rather
+                      // than doing nothing: a row that ignores a tap reads as
+                      // a bug, and the reason is worth one line.
+                      onTap: () => unawaited(_chooseTimer(state)),
+                    ),
+                    if (admin)
+                      SettingsRow(
+                        icon: Icons.drive_file_rename_outline_rounded,
+                        label: text.groupRename,
+                        onTap: () => unawaited(_rename(state)),
+                      ),
+                    if (admin)
+                      SettingsRow(
+                        icon: Icons.notes_rounded,
+                        label: text.groupDescriptionRow,
+                        // The current text as the value, so an admin can see
+                        // what is there without opening the editor to find out.
+                        value: (group?.description ?? '').isEmpty
+                            ? text.groupDescriptionNone
+                            : group!.description!,
+                        onTap: () => unawaited(_describe(state)),
+                      ),
+                  ],
+                ),
                 if (_loadFailure case final failure?)
                   // What did not load, why, and a way to try again — in place
                   // of a member count, which would be a count of nothing.
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.gutter),
+                    padding: const EdgeInsets.fromLTRB(
+                      PrivioSpacing.gutter,
+                      PrivioSpacing.xl,
+                      PrivioSpacing.gutter,
+                      0,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -497,7 +564,9 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     caption: text.channelMembers(members.length),
                     children: [
                       for (final member in members)
-                        ListTile(
+                        _entrances.wrap(
+                          id: member.accountId,
+                          child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: PrivioSpacing.gutter,
                           ),
@@ -505,7 +574,22 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             label: member.label,
                             seed: member.accountId.hashCode.abs(),
                           ),
-                          title: Text(member.label, style: theme.textTheme.titleSmall),
+                          title: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  member.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                              ),
+                              if (member.isAdmin) ...[
+                                const SizedBox(width: PrivioSpacing.sm),
+                                RoleBadge(text.groupAdminSuffix),
+                              ],
+                            ],
+                          ),
                           subtitle: Text(
                             _memberLine(text, member, mine: member.accountId == state.accountId),
                             style: theme.textTheme.bodySmall,
@@ -533,56 +617,14 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             ),
                           ),
                         ),
+                        ),
                     ],
                   ),
                 const SizedBox(height: PrivioSpacing.xl),
+                // The two ways out, last and on their own: nothing that ends
+                // something sits next to a row somebody taps every day.
                 SettingsSection(
                   children: [
-                    SettingsRow(
-                      icon: Icons.timer_outlined,
-                      label: text.disappearingTitle,
-                      // The effective duration — what messages sent here
-                      // actually get — rather than the group's own field,
-                      // which may be "whatever the account says".
-                      value: switch (state.conversations.disappearAfter(widget.groupId)) {
-                        final timer? => describeDuration(text, timer),
-                        null => text.disappearingOff,
-                      },
-                      // And where that number comes from, because the two
-                      // read identically otherwise: a group showing "1 hour"
-                      // because it was set to one hour and a group showing it
-                      // because the account default says so behave
-                      // differently the next time that default changes.
-                      subtitle: state.conversations.chatTimer(widget.groupId).explicit
-                          ? null
-                          : text.disappearingFollowsDefault,
-                      // Still tappable for a member, and it says why rather
-                      // than doing nothing: a row that ignores a tap reads as
-                      // a bug, and the reason is worth one line.
-                      onTap: () => unawaited(_chooseTimer(state)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PrivioSpacing.xl),
-                SettingsSection(
-                  children: [
-                    if (admin)
-                      SettingsRow(
-                        icon: Icons.drive_file_rename_outline_rounded,
-                        label: text.groupRename,
-                        onTap: () => unawaited(_rename(state)),
-                      ),
-                    if (admin)
-                      SettingsRow(
-                        icon: Icons.notes_rounded,
-                        label: text.groupDescriptionRow,
-                        // The current text as the value, so an admin can see
-                        // what is there without opening the editor to find out.
-                        value: (group?.description ?? '').isEmpty
-                            ? text.groupDescriptionNone
-                            : group!.description!,
-                        onTap: () => unawaited(_describe(state)),
-                      ),
                     SettingsRow(
                       label: text.groupLeaveRow,
                       destructive: true,
