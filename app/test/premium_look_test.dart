@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,7 +208,15 @@ void main() {
       state.services.store.upsertUser(const KnownUser(accountId: 'acc-mara', username: 'mara'));
       await _show(tester, state, const ChatScreen(accountId: 'acc-mara', title: 'mara'));
       expect(find.byType(ChatWallpaper), findsOneWidget);
-      expect(ChatWallpaper.latticeOpacity, lessThanOrEqualTo(0.05));
+      expect(ChatWallpaper.patternOpacity, lessThanOrEqualTo(0.12));
+      // The drawing is in the bundle and is drawn in the accent.
+      final drawing = tester.widget<Image>(
+        find.descendant(of: find.byType(ChatWallpaper), matching: find.byType(Image)),
+      );
+      expect((drawing.image as AssetImage).assetName, ChatWallpaper.pattern);
+      expect(drawing.color, PrivioAccents.privio.accent);
+      expect(drawing.colorBlendMode, BlendMode.modulate);
+      expect(File(ChatWallpaper.pattern).existsSync(), isTrue, reason: 'the file the app asks for');
     });
   });
 

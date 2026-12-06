@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/accent.dart';
@@ -103,40 +101,63 @@ class Aurora extends StatelessWidget {
 
 /// What a conversation is written on.
 ///
-/// Not a picture: nothing is bundled, fetched or chosen from a gallery, and it
-/// takes the account's own accent whichever of the eight that is. Two lights —
-/// one from the top where the other person's name is, one from the bottom
-/// where yours are written — and over them a fine lattice of dots, so the
-/// bubbles sit on a surface rather than hang in a void.
+/// Two lights in the account's accent — one from the top, where the other
+/// person's name is, one from the bottom, where yours are written — and over
+/// them a drawing: locks, keys, shields, speech bubbles and fingerprints in
+/// thin lines, the kind of pattern WhatsApp and Telegram put behind a chat,
+/// about what this app is for.
 ///
-/// Everything here is quieter than the quietest bubble: the lattice is drawn
-/// at four percent, and the test holds it there, because a wallpaper that can
-/// be read is a wallpaper competing with the messages.
+/// The drawing is one bundled file, white on black, made for Privio (see
+/// `assets/wallpaper/README.md`). White on black is what lets it take any of
+/// the eight accents: it is multiplied by the accent as it is drawn, so the
+/// lines are the accent and the black stays black. Nothing is fetched.
+///
+/// Everything here is quieter than the quietest bubble. The drawing is shown
+/// at a tenth of its strength, and the test holds it there: a wallpaper that
+/// can be read is a wallpaper competing with the messages.
 class ChatWallpaper extends StatelessWidget {
   const ChatWallpaper({required this.child, super.key});
 
   final Widget child;
 
-  /// How visible the lattice is.
-  static const double latticeOpacity = 0.04;
+  /// The drawing.
+  static const String pattern = 'assets/wallpaper/privio-doodle.png';
 
-  /// How far apart its dots are, in logical pixels.
-  static const double latticeStep = 22;
+  /// How much of the drawing shows.
+  static const double patternOpacity = 0.1;
 
   @override
-  Widget build(BuildContext context) => Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _WallpaperPainter(context.accents.accent),
+  Widget build(BuildContext context) {
+    final accent = context.accents.accent;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: CustomPaint(painter: _WallpaperPainter(accent)),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: patternOpacity,
+              child: Image.asset(
+                pattern,
+                fit: BoxFit.cover,
+                color: accent,
+                colorBlendMode: BlendMode.modulate,
+                excludeFromSemantics: true,
+                // A drawing that will not load leaves the lights, which is a
+                // wallpaper too; it must never be a reason a chat shows an error.
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
               ),
             ),
           ),
-          child,
-        ],
-      );
+        ),
+        child,
+      ],
+    );
+  }
 }
 
 class _WallpaperPainter extends CustomPainter {
@@ -163,18 +184,6 @@ class _WallpaperPainter extends CustomPainter {
 
     light(const Alignment(-0.9, -1.1), 0.13, 1.1);
     light(const Alignment(1.1, 1.05), 0.10, 0.95);
-
-    // The lattice: every other row offset by half a step, which reads as
-    // woven rather than as graph paper.
-    final dot = Paint()..color = PrivioColors.textPrimary.withValues(alpha: ChatWallpaper.latticeOpacity);
-    const step = ChatWallpaper.latticeStep;
-    final rowHeight = step * math.sqrt(3) / 2;
-    var row = 0;
-    for (var y = rowHeight / 2; y < size.height; y += rowHeight, row++) {
-      for (var x = row.isEven ? step / 2 : step; x < size.width; x += step) {
-        canvas.drawCircle(Offset(x, y), 1, dot);
-      }
-    }
   }
 
   @override
