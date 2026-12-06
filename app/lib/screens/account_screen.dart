@@ -440,7 +440,11 @@ class _AddressCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => unawaited(_copyLink(context)),
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: Text(text.inviteCopyLink),
+                    label: FittedBox(
+                      // One line on a narrow phone: shrinks rather than wraps.
+                      fit: BoxFit.scaleDown,
+                      child: Text(text.inviteCopyLink, maxLines: 1),
+                    ),
                   ),
                 ),
                 const SizedBox(width: PrivioSpacing.sm),
@@ -452,7 +456,11 @@ class _AddressCard extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.qr_code_rounded, size: 18),
-                    label: Text(text.inviteTabQr),
+                    label: FittedBox(
+                      // One line on a narrow phone: shrinks rather than wraps.
+                      fit: BoxFit.scaleDown,
+                      child: Text(text.inviteTabQr, maxLines: 1),
+                    ),
                   ),
                 ),
               ],

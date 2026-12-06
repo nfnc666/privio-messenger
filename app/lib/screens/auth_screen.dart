@@ -305,7 +305,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
-                    hintText: 'password',
+                    hintText: text.authPasswordHint,
                     suffixIcon: IconButton(
                       onPressed: () => setState(() => _obscure = !_obscure),
                       tooltip: _obscure ? text.authShowPassword : text.authHidePassword,

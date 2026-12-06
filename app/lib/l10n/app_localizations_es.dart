@@ -2681,6 +2681,9 @@ class AppTextEs extends AppText {
   String get authPasswordRequired => 'Escribe tu contraseña';
 
   @override
+  String get authPasswordHint => 'Contraseña';
+
+  @override
   String get authTotpHint => 'código de dos factores';
 
   @override

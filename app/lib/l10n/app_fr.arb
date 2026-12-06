@@ -749,6 +749,7 @@
   "authHidePassword": "Masquer le mot de passe",
   "authPasswordRule": "Au moins 10 caractères — celui-ci protège tout",
   "authPasswordRequired": "Saisissez votre mot de passe",
+  "authPasswordHint": "Mot de passe",
   "authTotpHint": "code à deux facteurs",
   "authCreateAccount": "Créer un compte",
   "authSignIn": "Se connecter",

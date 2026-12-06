@@ -4597,6 +4597,12 @@ abstract class AppText {
   /// **'Enter your password'**
   String get authPasswordRequired;
 
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordHint;
+
   /// No description provided for @authTotpHint.
   ///
   /// In en, this message translates to:

@@ -2663,6 +2663,9 @@ class AppTextEn extends AppText {
   String get authPasswordRequired => 'Enter your password';
 
   @override
+  String get authPasswordHint => 'Password';
+
+  @override
   String get authTotpHint => 'two-factor code';
 
   @override

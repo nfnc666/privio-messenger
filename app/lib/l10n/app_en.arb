@@ -1264,6 +1264,7 @@
   "authHidePassword": "Hide password",
   "authPasswordRule": "At least 10 characters — this one protects everything",
   "authPasswordRequired": "Enter your password",
+  "authPasswordHint": "Password",
   "authTotpHint": "two-factor code",
   "authCreateAccount": "Create account",
   "authSignIn": "Sign in",

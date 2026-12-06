@@ -68,9 +68,16 @@ class _AccountPhoneScreenState extends State<AccountPhoneScreen> {
     if (!controller.active) {
       body = Center(child: Text(text.accountPhoneSessionEnded));
     } else if (!controller.loaded) {
-      body = Center(child: controller.busy ? const CircularProgressIndicator() : Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [Text(text.accountPhoneSaveError), TextButton(onPressed: controller.load, child: Text(text.commonRetry))],
+      body = Center(child: controller.busy ? const CircularProgressIndicator() : Padding(
+        // Away from the screen's edges, like every other message in the app.
+        padding: const EdgeInsets.all(PrivioSpacing.gutter),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text.accountPhoneSaveError, textAlign: TextAlign.center),
+            TextButton(onPressed: controller.load, child: Text(text.commonRetry)),
+          ],
+        ),
       ),);
     } else {
       body = ListView(padding: const EdgeInsets.all(PrivioSpacing.gutter), children: [

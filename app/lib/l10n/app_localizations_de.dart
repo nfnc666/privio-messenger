@@ -2677,6 +2677,9 @@ class AppTextDe extends AppText {
   String get authPasswordRequired => 'Gib dein Passwort ein';
 
   @override
+  String get authPasswordHint => 'Passwort';
+
+  @override
   String get authTotpHint => 'Zwei-Faktor-Code';
 
   @override

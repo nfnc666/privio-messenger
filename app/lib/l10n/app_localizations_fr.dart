@@ -2685,6 +2685,9 @@ class AppTextFr extends AppText {
   String get authPasswordRequired => 'Saisissez votre mot de passe';
 
   @override
+  String get authPasswordHint => 'Mot de passe';
+
+  @override
   String get authTotpHint => 'code à deux facteurs';
 
   @override
