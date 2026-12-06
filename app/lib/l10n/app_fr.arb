@@ -1581,5 +1581,8 @@
   "selfDestructNotWithDisguise": "Indisponible avec le camouflage calculatrice : chaque calcul de la longueur du code y compterait comme un code erroné.",
   "selfDestructPasswordTitle": "Le mot de passe de ton compte",
   "selfDestructPasswordBody": "Activer ou désactiver ceci demande le mot de passe du compte, pour que personne tenant ton téléphone déverrouillé ne puisse le faire à ta place.",
-  "pinAttemptsLeft": "{count, plural, =1{Encore 1 code erroné et le compte est supprimé.} other{Encore {count} codes erronés et le compte est supprimé.}}"
+  "pinAttemptsLeft": "{count, plural, =1{Encore 1 code erroné et le compte est supprimé.} other{Encore {count} codes erronés et le compte est supprimé.}}",
+  "authRandomUsername": "Proposer un nom aléatoire",
+  "authRandomUsernameNote": "Un nom aléatoire ne dit rien sur toi. Touche encore pour un autre.",
+  "requestLookalike": "Attention : ce n'est pas ton contact {contact}. C'est un autre compte portant le même nom : @{username}."
 }

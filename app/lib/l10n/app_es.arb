@@ -1581,5 +1581,8 @@
   "selfDestructNotWithDisguise": "No disponible con el camuflaje de calculadora: allí cada operación tan larga como el código contaría como un código erróneo.",
   "selfDestructPasswordTitle": "La contraseña de tu cuenta",
   "selfDestructPasswordBody": "Activar o desactivar esto requiere la contraseña de la cuenta, para que nadie con tu teléfono desbloqueado pueda hacerlo por ti.",
-  "pinAttemptsLeft": "{count, plural, =1{1 código erróneo más borra la cuenta.} other{{count} códigos erróneos más borran la cuenta.}}"
+  "pinAttemptsLeft": "{count, plural, =1{1 código erróneo más borra la cuenta.} other{{count} códigos erróneos más borran la cuenta.}}",
+  "authRandomUsername": "Sugerir un nombre aleatorio",
+  "authRandomUsernameNote": "Un nombre aleatorio no dice nada sobre ti. Toca otra vez para otro.",
+  "requestLookalike": "Cuidado: no es tu contacto {contact}. Es otra cuenta con el mismo nombre: @{username}."
 }

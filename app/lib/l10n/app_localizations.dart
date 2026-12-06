@@ -9216,6 +9216,24 @@ abstract class AppText {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 more wrong code deletes the account.} other{{count} more wrong codes delete the account.}}'**
   String pinAttemptsLeft(int count);
+
+  /// No description provided for @authRandomUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a random name'**
+  String get authRandomUsername;
+
+  /// No description provided for @authRandomUsernameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A random name says nothing about you. Tap again for another.'**
+  String get authRandomUsernameNote;
+
+  /// No description provided for @requestLookalike.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful: this is not your contact {contact}. It is a different account with the same name: @{username}.'**
+  String requestLookalike(String contact, String username);
 }
 
 class _AppTextDelegate extends LocalizationsDelegate<AppText> {

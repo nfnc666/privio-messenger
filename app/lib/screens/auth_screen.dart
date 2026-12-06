@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/random_username.dart';
 import '../core/failure.dart';
 import '../core/app_state.dart';
 import '../core/display_name.dart';
@@ -292,7 +293,25 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: PrivioSpacing.md),
+                  // A name that says nothing about its owner, for anybody who
+                  // would rather not be the first thing people learn. Checked
+                  // at once, like a name that was typed and left.
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Tooltip(
+                      message: text.authRandomUsernameNote,
+                      child: TextButton.icon(
+                        key: const Key('random-username'),
+                        onPressed: () {
+                          _username.text = RandomUsername.next();
+                          unawaited(_checkUsername());
+                        },
+                        icon: const Icon(Icons.casino_outlined, size: 18),
+                        label: Text(text.authRandomUsername),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: PrivioSpacing.xs),
                   // The other name: free text, changeable, and not required.
                   TextFormField(
                     enableIMEPersonalizedLearning: false,

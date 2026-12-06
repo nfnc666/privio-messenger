@@ -412,6 +412,7 @@ class ConversationController extends ChangeNotifier {
       previewKind: last?.kind ?? MessageKind.text,
       avatarSeed: conversation.id.hashCode.abs(),
       isRequest: isRequest(conversation.id),
+      lookalikeOf: lookalikeOf(conversation.id),
     );
   }
 
@@ -706,6 +707,42 @@ class ConversationController extends ChangeNotifier {
   /// is *sent* is stricter — see [_withholdsSignals].
   bool isRequest(String conversationId) =>
       _contactsKnown && _withholdsSignals(conversationId);
+
+  /// Whether a request comes from somebody carrying the name of one of this
+  /// account's contacts — and if so, which contact, and who it really is.
+  ///
+  /// A display name is free text: anybody can call themselves what a friend
+  /// of yours is called and write to you. The `@username` cannot be forged,
+  /// but nobody reads it while the name above it is one they know. So when a
+  /// stranger's name reads as a contact's, the app says so, in words, before
+  /// anything is answered. Signal does the same, and it is right to.
+  ///
+  /// Compared by the form two names share when one would be read as the other
+  /// (case, spaces, separators, 0 for o, and i, l and 1 alike), against both the name and
+  /// the username of every contact. Only for a request: once somebody is a
+  /// contact, or has been answered, the decision has been made.
+  ({String contact, String username})? lookalikeOf(String conversationId) {
+    if (!isRequest(conversationId)) return null;
+    final user = _services.store.conversationWith(conversationId)?.user;
+    if (user == null) return null;
+    final theirs = {_nameForm(user.label), _nameForm(user.username)}..remove('');
+    for (final contact in _contacts) {
+      final known = {_nameForm(contact.displayName), _nameForm(contact.username)}..remove('');
+      if (theirs.intersection(known).isNotEmpty) {
+        return (contact: contact.displayName, username: user.username);
+      }
+    }
+    return null;
+  }
+
+  static String _nameForm(String name) => name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s._\-]'), '')
+      .replaceAll('0', 'o')
+      // In a display name a capital I, a small l and a 1 are one stroke.
+      .replaceAll(RegExp('[1i]'), 'l')
+      .replaceAll('rn', 'm')
+      .replaceAll('vv', 'w');
 
   /// Whether receipts and typing notices are kept from the other side of
   /// [conversationId]: a one-to-one chat this account has never written in,

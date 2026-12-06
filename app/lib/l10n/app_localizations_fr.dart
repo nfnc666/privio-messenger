@@ -5468,4 +5468,16 @@ class AppTextFr extends AppText {
     );
     return '$_temp0';
   }
+
+  @override
+  String get authRandomUsername => 'Proposer un nom aléatoire';
+
+  @override
+  String get authRandomUsernameNote =>
+      'Un nom aléatoire ne dit rien sur toi. Touche encore pour un autre.';
+
+  @override
+  String requestLookalike(String contact, String username) {
+    return 'Attention : ce n\'est pas ton contact $contact. C\'est un autre compte portant le même nom : @$username.';
+  }
 }

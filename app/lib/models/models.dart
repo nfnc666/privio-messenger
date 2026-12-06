@@ -779,7 +779,13 @@ class ChatSummary {
     this.avatarBytes,
     this.isSaved = false,
     this.isRequest = false,
+    this.lookalikeOf,
   });
+
+  /// Set when this is a request from somebody carrying the name of one of
+  /// this account's contacts: that contact, and the username of whoever is
+  /// really writing. See `ConversationController.lookalikeOf`.
+  final ({String contact, String username})? lookalikeOf;
 
   final String id;
   final String title;

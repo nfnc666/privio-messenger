@@ -2001,6 +2001,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 visible: !widget.isGroup && state.conversations.isRequest(widget.accountId),
                 child: _RequestBanner(
                   name: widget.title,
+                  lookalike: state.conversations.lookalikeOf(widget.accountId),
                   onAccept: () => unawaited(_acceptRequest(state)),
                   onBlock: () => unawaited(_confirmBlock(state)),
                 ),
@@ -2578,7 +2579,15 @@ class _DayDivider extends StatelessWidget {
 /// Above the composer of a contact request: what the sender knows so far,
 /// and the two answers.
 class _RequestBanner extends StatelessWidget {
-  const _RequestBanner({required this.name, required this.onAccept, required this.onBlock});
+  const _RequestBanner({
+    required this.name,
+    required this.onAccept,
+    required this.onBlock,
+    this.lookalike,
+  });
+
+  /// Set when the sender carries the name of one of this account's contacts.
+  final ({String contact, String username})? lookalike;
 
   final String name;
   final VoidCallback onAccept;
@@ -2614,6 +2623,26 @@ class _RequestBanner extends StatelessWidget {
               ),
             ],
           ),
+          if (lookalike case final clash?) ...[
+            const SizedBox(height: PrivioSpacing.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.warning_amber_rounded, size: 16, color: PrivioColors.warning),
+                const SizedBox(width: PrivioSpacing.sm),
+                Expanded(
+                  child: Text(
+                    text.requestLookalike(clash.contact, clash.username),
+                    key: const Key('chat-request-lookalike'),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: PrivioColors.warning),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: PrivioSpacing.md),
           Row(
             children: [

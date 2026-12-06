@@ -1581,5 +1581,8 @@
   "selfDestructNotWithDisguise": "Nicht zusammen mit dem Tarnmodus: Dort würde jede Rechnung in der Länge des Codes als falscher Code zählen.",
   "selfDestructPasswordTitle": "Dein Konto-Passwort",
   "selfDestructPasswordBody": "Zum Ein- oder Ausschalten braucht es das Konto-Passwort, damit es niemand für dich tun kann, der dein entsperrtes Telefon in der Hand hat.",
-  "pinAttemptsLeft": "{count, plural, =1{Noch 1 falscher Code, dann wird das Konto gelöscht.} other{Noch {count} falsche Codes, dann wird das Konto gelöscht.}}"
+  "pinAttemptsLeft": "{count, plural, =1{Noch 1 falscher Code, dann wird das Konto gelöscht.} other{Noch {count} falsche Codes, dann wird das Konto gelöscht.}}",
+  "authRandomUsername": "Zufälligen Namen vorschlagen",
+  "authRandomUsernameNote": "Ein zufälliger Name verrät nichts über dich. Tippe noch einmal für einen anderen.",
+  "requestLookalike": "Achtung: Das ist nicht dein Kontakt {contact}. Es ist ein anderes Konto mit demselben Namen: @{username}."
 }

@@ -5475,4 +5475,16 @@ class AppTextIt extends AppText {
     );
     return '$_temp0';
   }
+
+  @override
+  String get authRandomUsername => 'Suggerisci un nome casuale';
+
+  @override
+  String get authRandomUsernameNote =>
+      'Un nome casuale non dice nulla di te. Tocca di nuovo per un altro.';
+
+  @override
+  String requestLookalike(String contact, String username) {
+    return 'Attenzione: non è il tuo contatto $contact. È un altro account con lo stesso nome: @$username.';
+  }
 }

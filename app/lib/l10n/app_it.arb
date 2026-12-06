@@ -1581,5 +1581,8 @@
   "selfDestructNotWithDisguise": "Non disponibile con il camuffamento da calcolatrice: lì ogni calcolo lungo quanto il codice conterebbe come codice errato.",
   "selfDestructPasswordTitle": "La password del tuo account",
   "selfDestructPasswordBody": "Per attivarlo o disattivarlo serve la password dell'account, così nessuno con il tuo telefono sbloccato può farlo al posto tuo.",
-  "pinAttemptsLeft": "{count, plural, =1{Ancora 1 codice errato e l'account viene eliminato.} other{Ancora {count} codici errati e l'account viene eliminato.}}"
+  "pinAttemptsLeft": "{count, plural, =1{Ancora 1 codice errato e l'account viene eliminato.} other{Ancora {count} codici errati e l'account viene eliminato.}}",
+  "authRandomUsername": "Suggerisci un nome casuale",
+  "authRandomUsernameNote": "Un nome casuale non dice nulla di te. Tocca di nuovo per un altro.",
+  "requestLookalike": "Attenzione: non è il tuo contatto {contact}. È un altro account con lo stesso nome: @{username}."
 }

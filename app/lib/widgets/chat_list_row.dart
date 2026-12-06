@@ -171,6 +171,17 @@ class ChatListRow extends StatelessWidget {
                       ),
                     ],
                   ),
+                  // A stranger with a contact's name: said on the row, before
+                  // the chat is even opened.
+                  if (chat.lookalikeOf case final clash?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: PrivioSpacing.xs),
+                      child: Text(
+                        text.requestLookalike(clash.contact, clash.username),
+                        key: const Key('request-lookalike'),
+                        style: theme.textTheme.labelSmall?.copyWith(color: PrivioColors.warning),
+                      ),
+                    ),
                   Reveal(
                     visible: chat.isRequest && onAccept != null && onBlock != null,
                     child: Padding(

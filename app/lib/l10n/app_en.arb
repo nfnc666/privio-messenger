@@ -2608,5 +2608,9 @@
   "selfDestructPasswordTitle": "Your account password",
   "selfDestructPasswordBody": "Turning this on or off takes the account password, so nobody holding your unlocked phone can do it for you.",
   "pinAttemptsLeft": "{count, plural, =1{1 more wrong code deletes the account.} other{{count} more wrong codes delete the account.}}",
-  "@pinAttemptsLeft": {"placeholders": {"count": {"type": "int"}}}
+  "@pinAttemptsLeft": {"placeholders": {"count": {"type": "int"}}},
+  "authRandomUsername": "Suggest a random name",
+  "authRandomUsernameNote": "A random name says nothing about you. Tap again for another.",
+  "requestLookalike": "Careful: this is not your contact {contact}. It is a different account with the same name: @{username}.",
+  "@requestLookalike": {"placeholders": {"contact": {"type": "String"}, "username": {"type": "String"}}}
 }
