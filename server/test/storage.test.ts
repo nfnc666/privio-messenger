@@ -196,6 +196,52 @@ describe('media and backup', () => {
     assert.equal(byStranger.statusCode, 404, 'a picture is not for anyone who asks');
   });
 
+  it('an avatar reaches the people its owner shares it with, and nobody else', async () => {
+    const owner = await registerUser(h.app, 'avowner');
+    const asked = await registerUser(h.app, 'avasked');
+    const grouped = await registerUser(h.app, 'avgrouped');
+    const blocked = await registerUser(h.app, 'avblocked');
+    const stranger = await registerUser(h.app, 'avstranger');
+    const { id } = (await octet(Buffer.from('a face'), owner, '/v1/media?kind=avatar', 'POST')).json();
+    const fetch = (viewer: typeof owner) =>
+      h.app.inject({ method: 'GET', url: `/v1/media/${id}`, headers: bearer(viewer) });
+
+    // The owner added this one: they wrote first, and their messages carry the key.
+    await h.app.inject({
+      method: 'POST',
+      url: '/v1/contacts',
+      headers: bearer(owner),
+      payload: { username: 'avasked' },
+    });
+    assert.equal((await fetch(asked)).statusCode, 200, 'somebody the owner added');
+
+    const group = await h.app.inject({
+      method: 'POST',
+      url: '/v1/groups',
+      headers: bearer(owner),
+      payload: { memberIds: [grouped.accountId] },
+    });
+    assert.equal(group.statusCode, 201, group.body);
+    assert.equal((await fetch(grouped)).statusCode, 200, 'a fellow group member');
+
+    await h.app.inject({
+      method: 'POST',
+      url: '/v1/contacts',
+      headers: bearer(owner),
+      payload: { username: 'avblocked' },
+    });
+    await h.app.inject({
+      method: 'POST',
+      url: '/v1/blocks',
+      headers: bearer(owner),
+      payload: { accountId: blocked.accountId },
+    });
+    assert.equal((await fetch(blocked)).statusCode, 404, 'not somebody the owner blocked');
+
+    assert.equal((await fetch(stranger)).statusCode, 404, 'not a stranger with the id');
+    assert.equal((await fetch(owner)).statusCode, 200, 'and always its owner');
+  });
+
   it('requires authentication to download an attachment', async () => {
     const upload = await octet(Buffer.from('secret'), alice, '/v1/media', 'POST');
     const anonymous = await h.app.inject({ method: 'GET', url: `/v1/media/${upload.json().id}` });

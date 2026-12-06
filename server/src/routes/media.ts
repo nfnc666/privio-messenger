@@ -60,8 +60,8 @@ function hash(token: string): Buffer {
  *
  * The uploader always may — it is their own upload, and a device restoring its
  * own history should not need the token back. Everyone else needs the
- * capability for an attachment, or the owner in their contact list for an
- * avatar.
+ * capability for an attachment; an avatar goes to the people its owner shares
+ * it with (see the avatar branch below).
  */
 async function mayDownload(
   object: MediaRow,
@@ -155,9 +155,31 @@ async function mayDownload(
     return rows.length > 0;
   }
 
+  // A profile picture is sealed under its owner's profile key, and the key is
+  // what decides who sees it: the owner hands it out inside the messages they
+  // send. The server's part is only not to hand the ciphertext to everybody.
+  //
+  // It used to give it only to accounts that had the owner in *their own*
+  // address book. Somebody who wrote to you, or a fellow group member, already
+  // holds the key and was still refused the bytes, so their picture never
+  // appeared. Now: either side has the other as a contact, or the two share a
+  // group. Never when the owner has blocked the viewer, and still never to a
+  // stranger who only has the id.
   if (object.kind === 'avatar') {
     const { rows } = await pool.query(
-      'SELECT 1 FROM contacts WHERE account_id = $1 AND contact_account_id = $2',
+      `SELECT 1
+        WHERE NOT EXISTS (
+                SELECT 1 FROM blocks
+                 WHERE account_id = $2 AND blocked_account_id = $1)
+          AND (EXISTS (
+                SELECT 1 FROM contacts
+                 WHERE (account_id = $1 AND contact_account_id = $2)
+                    OR (account_id = $2 AND contact_account_id = $1))
+            OR EXISTS (
+                SELECT 1 FROM group_members mine
+                  JOIN group_members theirs ON theirs.group_id = mine.group_id
+                  JOIN groups g ON g.id = mine.group_id AND g.deleted_at IS NULL
+                 WHERE mine.account_id = $1 AND theirs.account_id = $2))`,
       [accountId, object.owner_account_id],
     );
     return rows.length > 0;
