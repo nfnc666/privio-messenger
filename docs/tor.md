@@ -53,8 +53,9 @@ notifications go through Apple's and Google's services as before.
 
 * The first start can take up to a minute; later ones a few seconds.
 * Everything is slower, and large media most of all.
-* The app is larger by the Tor library (the host build is 27 MB before
-  stripping; the iOS size is to be measured).
+* The app is larger by the Tor library: 11.9 MB on iOS, before the App Store
+  compresses it (libsignal, for comparison, is 2.1 MB). On Android it is in
+  the package once for each processor.
 * Some servers in front of Privio may slow down or challenge Tor traffic.
   A Cloudflare tunnel in particular can, depending on its security settings.
 
@@ -65,5 +66,5 @@ notifications go through Apple's and Google's services as before.
 | Implemented | Vendored binding, build script and hook, CI builds it with libsignal, routing with closed failure, automatic restart, catching up, setting, privacy overview, five languages |
 | Tested automatically | `app/test/tor_routing_test.dart` (15): nothing goes out while Tor starts or after it failed, only 127.0.0.1, only the choice stored, restarts, the folder. `app/test/tor_app_test.dart` (5): catching up, turning it on and off on its screen, coming back to the app. `app/test/tor_library_test.dart` (5): the real library loads beside libsignal and answers; the supply-chain rules. Each rule was broken once and its test went red: thirty of thirty |
 | Tried with the real library | Started without any network: it creates its state, begins to connect, and stops cleanly when told to. An earlier version of this app pointed it at a folder that did not exist, and it failed at once on every start; the tests above had used a stand-in and did not see it |
-| Compiled | Linux, and iOS in a signed build (run 74, not uploaded) |
+| Compiled | Linux, iOS, and all three Android editions. CI opens each finished package and checks that both native libraries are inside, under the names the app opens them by |
 | Not tested | A real connection to the Tor network, and anything on a real device. The development environment does not reach Tor |
