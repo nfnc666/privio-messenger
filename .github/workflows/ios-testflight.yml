@@ -451,7 +451,7 @@ jobs:
       - name: Verify exported alternate icons
         run: python3 tools/check_ios_icons.py "$RUNNER_TEMP"/ipa/*.ipa
 
-      - name: Verify libsignal deployment version in the exported IPA
+      - name: Verify the native libraries and their deployment version in the exported IPA
         run: python3 tools/ios_native_assets.py --verify "$RUNNER_TEMP"/ipa/*.ipa
 
       - name: Keep the .ipa

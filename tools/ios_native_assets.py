@@ -14,6 +14,11 @@ import zipfile
 from pathlib import Path
 
 
+# Every library this project compiles itself, by the name of its framework.
+# tools/check_native_libraries.mjs has the same list.
+FRAMEWORKS = ('libsignal_frb', 'rust_lib_tor')
+
+
 def version(text):
     if not isinstance(text, str) or not re.fullmatch(r"\d+(\.\d+){0,2}", text):
         raise ValueError(f"Invalid or missing iOS minimum: {text!r}")
@@ -77,15 +82,19 @@ def verify(ipa):
             raise ValueError('Expected exactly one application in the IPA')
         app = app_plists[0].removesuffix('Info.plist')
         app_min = version(plistlib.loads(archive.read(app_plists[0])).get('MinimumOSVersion'))
-        framework = app + 'Frameworks/libsignal_frb.framework/'
-        metadata = plistlib.loads(archive.read(framework + 'Info.plist'))
-        declared = version(metadata.get('MinimumOSVersion'))
-        binary = archive.read(framework + metadata['CFBundleExecutable'])
-        linked = macho_minima(binary)
-        if not linked or max(linked) > declared or declared > app_min:
-            raise ValueError(f'ITMS-90208: libsignal linked minima {linked}, '
-                             f'framework declares {declared}, app declares {app_min}')
-        print(f'libsignal verified: linked {linked}, framework {declared}, app {app_min}')
+        for name in FRAMEWORKS:
+            framework = f'{app}Frameworks/{name}.framework/'
+            if framework + 'Info.plist' not in archive.namelist():
+                raise ValueError(f'{name}.framework is not in the app')
+            metadata = plistlib.loads(archive.read(framework + 'Info.plist'))
+            declared = version(metadata.get('MinimumOSVersion'))
+            binary = archive.read(framework + metadata['CFBundleExecutable'])
+            linked = macho_minima(binary)
+            if not linked or max(linked) > declared or declared > app_min:
+                raise ValueError(f'ITMS-90208: {name} linked minima {linked}, '
+                                 f'framework declares {declared}, app declares {app_min}')
+            print(f'{name} verified: linked {linked}, framework {declared}, app {app_min}, '
+                  f'{len(binary) / 1024 / 1024:.1f} MB')
 
 
 if __name__ == '__main__':

@@ -102,6 +102,9 @@ jobs:
           --flavor ${{ matrix.edition }}
           --dart-define=PRIVIO_EDITION=${{ matrix.edition }}
 
+      - name: Verify the native libraries are inside
+        run: node ../tools/check_native_libraries.mjs build/app/outputs/flutter-apk/*.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -193,6 +196,9 @@ jobs:
 
       - name: Verify compiled alternate icons
         run: python3 ../tools/check_ios_icons.py "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Runner.app/Info.plist"
+
+      - name: Verify the native libraries are inside
+        run: node ../tools/check_native_libraries.mjs "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Runner.app"
 
       - name: Upload app bundle
         uses: actions/upload-artifact@v4

@@ -5,7 +5,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from ios_native_assets import configure, macho_minima, verify
+from ios_native_assets import FRAMEWORKS, configure, macho_minima, verify
 
 
 def binary(minimum=15, platform=2):
@@ -41,21 +41,40 @@ class NativeAssetsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Non-device'):
             macho_minima(binary(platform=7))
 
-    def make_ipa(self, path, declared, app='15.0', minimum=15):
+    def make_ipa(self, path, declared, app='15.0', minimum=15, only=FRAMEWORKS):
+        """An app with every framework correct but those in [only]."""
         root = 'Payload/Runner.app/'
         with zipfile.ZipFile(path, 'w') as archive:
             archive.writestr(root + 'Info.plist', plistlib.dumps({'MinimumOSVersion': app}))
-            framework = root + 'Frameworks/libsignal_frb.framework/'
-            archive.writestr(framework + 'Info.plist', plistlib.dumps({
-                'MinimumOSVersion': declared, 'CFBundleExecutable': 'libsignal_frb'}))
-            archive.writestr(framework + 'libsignal_frb', binary(minimum))
+            for name in FRAMEWORKS:
+                chosen = name in only
+                if chosen and declared is None:
+                    continue
+                framework = f'{root}Frameworks/{name}.framework/'
+                archive.writestr(framework + 'Info.plist', plistlib.dumps({
+                    'MinimumOSVersion': declared if chosen else '15.0', 'CFBundleExecutable': name}))
+                archive.writestr(framework + name, binary(minimum if chosen else 15))
 
-    def test_build63_mismatch_is_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            ipa = Path(directory) / 'bad.ipa'
-            self.make_ipa(ipa, '13.0')
-            with self.assertRaisesRegex(ValueError, 'ITMS-90208'):
-                verify(ipa)
+    def test_build63_mismatch_is_rejected_in_either_library(self):
+        for name in FRAMEWORKS:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                ipa = Path(directory) / 'bad.ipa'
+                self.make_ipa(ipa, '13.0', only=(name,))
+                with self.assertRaisesRegex(ValueError, f'ITMS-90208: {name}'):
+                    verify(ipa)
+
+    def test_a_missing_library_is_rejected(self):
+        for name in FRAMEWORKS:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                ipa = Path(directory) / 'missing.ipa'
+                self.make_ipa(ipa, None, only=(name,))
+                with self.assertRaisesRegex(ValueError, f'{name}.framework is not in the app'):
+                    verify(ipa)
+
+    def test_the_libraries_are_the_ones_the_build_checks_for(self):
+        source = (Path(__file__).parent / 'check_native_libraries.mjs').read_text()
+        for name in FRAMEWORKS:
+            self.assertIn(f"'{name}'", source)
 
     def test_correct_metadata_passes(self):
         with tempfile.TemporaryDirectory() as directory:
