@@ -63,7 +63,7 @@ class ProfileServer {
         if (request.method == 'GET' && path == '/v1/blocks') {
           blocksAsked += 1;
           return _json(200, {
-            'blocked': [for (final id in blocked) {'accountId': id}],
+            'blocked': [for (final id in blocked) {'id': id}],
           });
         }
         if (request.method == 'GET' && path == '/v1/certificate/trust-root') {

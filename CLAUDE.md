@@ -61,7 +61,8 @@ Stand dieser Datei, Details in `docs/metadata-privacy-review.md`:
 
 ## Arbeitsweise
 
-* App: einmal `app/scripts/build_libsignal.sh host`, dann
+* App: einmal `app/scripts/build_libsignal.sh host` und
+  `app/scripts/build_tor.sh host`, dann
   `cd app && flutter analyze && flutter test` (Flutter liegt unter
   `/opt/flutter/bin`). Der Analyzer bricht schon bei `info` ab. libsignal wird
   nie heruntergeladen, nur aus dem Quellcode gebaut
@@ -70,6 +71,9 @@ Stand dieser Datei, Details in `docs/metadata-privacy-review.md`:
   Neue Texte immer in allen fünf Sprachen (EN/DE/ES/FR/IT).
 * Kein `dart format` auf bestehende Dateien: Der Formatierer hier formatiert
   ganze Dateien anders als das Repository.
+* App gegen den echten Server: `app/scripts/test_against_server.sh`. Ein
+  nachgebauter Server im Test sagt nur, was sein Autor glaubte. Wer eine
+  Antwort des Servers neu liest oder ändert, prüft sie hier.
 * Server: `TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/privio_test
   npm --workspace server test`.
 * Eine Regel gilt erst als getestet, wenn sie einmal absichtlich gebrochen wurde

@@ -140,6 +140,11 @@ In the app (`ConversationController.rotateProfileKey`):
 * The blocked list the device drops by is read at sign-in, again after every
   block and unblock, and before the first sealed envelope is opened if it has
   not arrived yet.
+* Until December 2026 rule 2 did nothing. The server names a blocked account
+  `id`, the app read `accountId`, took the failure for being offline and kept
+  an empty list; both test stand-ins made the same mistake. Blocking from the
+  contact profile also skipped both steps. `app/test/e2e` now runs the app
+  against the real server for this.
 
 ## The sealed route
 

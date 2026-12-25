@@ -43,6 +43,7 @@ Before you push:
 npm --workspace server run typecheck
 npm --workspace server test          # needs TEST_DATABASE_URL
 cd app && flutter analyze && flutter test
+app/scripts/test_against_server.sh   # the app's own code against the real server
 ```
 
 If migration fails with *"Database is ahead of this checkout: it has applied

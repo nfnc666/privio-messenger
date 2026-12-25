@@ -169,7 +169,18 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> with Widget
     );
     if (!mounted || !controller.active || confirmed != true) return;
     // Blocking must not silently delete history or the underlying chat draft.
-    await _change(() => profile.isBlocked ? controller.api.unblock(profile.id) : controller.api.block(profile.id));
+    final state = PrivioScope.of(context);
+    await _change(() async {
+      // The server's list is half of it. What a blocked account seals is
+      // dropped on this device, so this device has to know too.
+      if (profile.isBlocked) {
+        await controller.api.unblock(profile.id);
+        await state.services.messaging.refreshBlocked();
+      } else {
+        await controller.api.block(profile.id);
+        await state.conversations.afterBlock();
+      }
+    });
   }
 
   @override

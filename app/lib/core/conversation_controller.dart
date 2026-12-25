@@ -2672,14 +2672,17 @@ class ConversationController extends ChangeNotifier {
     _services.store.removeConversation(accountId);
     _persist();
     notifyListeners();
-    detached(_afterBlock());
+    detached(afterBlock());
     return true;
   }
 
   /// What a block means for sealed messages, which the server cannot drop
   /// because it does not know who sent them: this device stops showing them,
   /// and a new profile key shuts the door the blocked account's copy opened.
-  Future<void> _afterBlock() async {
+  ///
+  /// Public because [block] is not the only way in: the contact profile
+  /// blocks without removing the chat.
+  Future<void> afterBlock() async {
     await _services.messaging.refreshBlocked();
     // Only where there is a door to shut. Without sealed sender a new key buys
     // nothing, and costs contacts the picture until they hear from us again.

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import '../core/api_client.dart';
 import '../crypto/privio_crypto.dart';
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../data/message_store.dart';
 import '../core/failure.dart';
@@ -162,12 +163,18 @@ class MessagingService {
   /// unblock.
   Future<void> refreshBlocked() => _blockedLoaded = _loadBlocked();
 
+  @visibleForTesting
+  bool dropsSealedFrom(String accountId) => _blocked.contains(accountId);
+
   Future<void> _loadBlocked() async {
     try {
       final body = await _api.blocks();
       _blocked = {
+        // `id` is what the server calls it. Reading another name threw, the
+        // throw was taken for being offline, and the list stayed empty:
+        // everything a blocked account sealed was shown.
         for (final entry in body['blocked'] as List<dynamic>? ?? const [])
-          (entry as Map<String, dynamic>)['accountId'] as String,
+          (entry as Map<String, dynamic>)['id'] as String,
       };
     } on Object {
       // Keep the list held; the next refresh tries again.

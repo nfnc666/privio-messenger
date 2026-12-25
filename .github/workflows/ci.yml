@@ -72,6 +72,22 @@ jobs:
       run:
         working-directory: app
 
+    # For the last step, which runs the app's own code against the server in
+    # this checkout.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: privio_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
       # The Flutter tooling reports usage to Google Analytics by default. On a
       # project that ships "no tracking" in its own README, the build machine
@@ -102,6 +118,21 @@ jobs:
 
       - name: Tests
         run: flutter test
+
+      # Every test above answers the app from a stand-in for the server, and a
+      # stand-in says what its author believed the server says. This asks the
+      # server itself.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install the server
+        working-directory: .
+        run: npm ci
+
+      - name: Tests against the real server
+        run: scripts/test_against_server.sh
 
   image:
     name: Server — image builds and serves

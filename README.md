@@ -1331,7 +1331,10 @@ app/scripts/build_libsignal.sh aarch64-linux-android \
 app/scripts/build_libsignal.sh aarch64-apple-ios       # an iPhone (on a Mac)
 ```
 
-A build without it stops and prints the command it needs.
+The built-in Tor client (Arti, `docs/tor.md`) is compiled the same way, by
+`app/scripts/build_tor.sh` with the same targets.
+
+A build without them stops and prints the command it needs.
 
 ```bash
 cd app

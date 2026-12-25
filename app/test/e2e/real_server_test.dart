@@ -1,0 +1,267 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:privio/core/api_client.dart';
+import 'package:privio/core/app_state.dart';
+import 'package:privio/core/privio_services.dart';
+import 'package:privio/core/secure_store.dart';
+import 'package:privio/crypto/crypto_storage.dart';
+import 'package:privio/crypto/privio_crypto.dart';
+import 'package:privio/crypto/sealed_sender.dart';
+import 'package:privio/data/message_store.dart';
+import 'package:privio/services/backup_service.dart';
+import 'package:privio/services/channel_service.dart';
+import 'package:privio/services/messaging_service.dart';
+import 'package:privio/services/sealed_sender_service.dart';
+
+import '../support/fake_voice.dart';
+
+/// The app's own code against the real server, not against a stand-in for it.
+///
+/// Every other test here answers the app from a fake, and a fake says what its
+/// author believed the server says. Twice that belief was wrong and nothing
+/// went red: the blocked list calls an account `id`, both fakes called it
+/// `accountId`, and blocking did nothing for sealed messages.
+///
+/// Needs a server with sealed sender configured (NODE_ENV=development makes
+/// throwaway keys) and an empty database:
+///
+///     app/scripts/test_against_server.sh
+///
+/// which starts one and sets `PRIVIO_E2E_URL`. Without that variable there is
+/// nothing to talk to, and these tests say so and are skipped.
+final String? _url = Platform.environment['PRIVIO_E2E_URL'];
+
+class Person {
+  Person(this.name, this.state, this.secrets);
+  final String name;
+  final AppState state;
+  final InMemorySecureStore secrets;
+
+  String get id => state.accountId!;
+  MessageStore get store => state.services.store;
+
+  static Future<Person> register(String name) async {
+    final api = PrivioApiClient(baseUrl: Uri.parse(_url!), client: http.Client());
+    final crypto = await PrivioCrypto.open(InMemoryCryptoStorage());
+    final messaging = MessagingService(api: api, crypto: crypto);
+    final secrets = InMemorySecureStore();
+    final store = InMemoryMessageStore();
+    final state = AppState(
+      services: PrivioServices(
+        api: api,
+        crypto: crypto,
+        messaging: messaging,
+        channels: ChannelService(api: api, crypto: crypto, messaging: messaging),
+        recorder: FakeVoiceRecorder(),
+        player: FakeVoicePlayer(),
+        backup: BackupService(api: api, store: secrets, messages: store),
+        store: store,
+        secureStore: secrets,
+      ),
+      store: secrets,
+    );
+    await state.initialise();
+    expect(
+      await state.register(username: name, password: 'correct-horse-battery', displayName: 'Name of $name'),
+      isTrue,
+      reason: 'registering $name',
+    );
+    final person = Person(name, state, secrets);
+    await until(() => state.services.sealedSender.status == SealedSenderStatus.on,
+        'sealed sender for $name',);
+    // No socket and no poll: each test decides when somebody looks.
+    state.conversations.stop();
+    return person;
+  }
+
+  /// What is waiting on the server for this person, read past the app.
+  Future<List<Map<String, dynamic>>> queue() async {
+    final response = await http.get(
+      Uri.parse('$_url/v1/messages'),
+      headers: {'authorization': 'Bearer ${await secrets.readToken()}'},
+    );
+    expect(response.statusCode, 200, reason: response.body);
+    return [
+      for (final e in (jsonDecode(response.body) as Map)['envelopes'] as List) e as Map<String, dynamic>,
+    ];
+  }
+
+  List<String> textsIn(String conversationId) => [
+        for (final m in store.conversationWith(conversationId)?.messages ?? const []) m.body,
+      ];
+
+  Future<void> look() async {
+    await state.conversations.refreshGroups();
+    await state.conversations.drain();
+  }
+
+  Future<void> say(String conversationId, String text) =>
+      state.conversations.send(conversationId, text);
+}
+
+Future<void> until(bool Function() done, String what) async {
+  for (var i = 0; i < 200; i++) {
+    if (done()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  fail('Timed out waiting for $what');
+}
+
+/// Let what a send or a drain started in the background finish.
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 400));
+
+/// A small valid PNG, since the app reads a picture before it seals it.
+final Uint8List _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+void main() {
+  final skip = _url == null ? 'PRIVIO_E2E_URL is not set; see the top of this file' : null;
+  final run = Random().nextInt(1 << 30).toRadixString(36);
+
+  setUpAll(() async {
+    // The app asks the platform a few things while it starts. The test binding
+    // that answers also swaps in an HTTP client that refuses everything, and
+    // these tests exist for the real one.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    HttpOverrides.global = null;
+    if (_url != null) expect(await SealedSender.load(), isTrue);
+  });
+
+  /// Both have written once, so each holds the other's profile key.
+  Future<void> acquaint(Person a, Person b) async {
+    await a.state.conversations.openConversation(b.name);
+    await a.say(b.id, 'hello from ${a.name}');
+    await settle();
+    await b.look();
+    await b.say(a.id, 'hello from ${b.name}');
+    await settle();
+    await a.look();
+    await settle();
+    await b.look();
+  }
+
+  test('one to one: the first message names its sender, the next ones do not', () async {
+    final a = await Person.register('a.one.$run');
+    final b = await Person.register('b.one.$run');
+    await a.state.conversations.openConversation(b.name);
+    await a.say(b.id, 'first');
+    await settle();
+    expect((await b.queue()).map((e) => e['type']), everyElement(isNot('sealed')));
+    await b.look();
+    expect(b.textsIn(a.id), ['first']);
+
+    await b.say(a.id, 'second');
+    await settle();
+    final queued = await a.queue();
+    expect(queued, isNotEmpty);
+    expect(queued.map((e) => e['type']), everyElement('sealed'));
+    expect(queued.map((e) => e['senderAccountId']), everyElement(isNull));
+    await a.look();
+    expect(a.textsIn(b.id), ['first', 'second']);
+  }, skip: skip,);
+
+  test('a blocked account is not heard, not even sealed', () async {
+    final a = await Person.register('a.block.$run');
+    final b = await Person.register('b.block.$run');
+    await acquaint(a, b);
+
+    // Sealed by B while A's old key still opens the door, and waiting on the
+    // server when A blocks. Nobody but A's own device can drop it.
+    await b.say(a.id, 'sealed before the block');
+    await settle();
+    expect((await a.queue()).map((e) => e['type']), contains('sealed'));
+    expect(await a.state.conversations.block(b.id), isTrue);
+    await settle();
+    await a.look();
+    expect(a.textsIn(b.id), isEmpty);
+
+    await b.say(a.id, 'after the block');
+    await settle();
+    await a.look();
+    expect(a.textsIn(b.id), isEmpty);
+  }, skip: skip,);
+
+  test('a group message goes sealed, reaches everybody, and names nobody', () async {
+    final a = await Person.register('a.group.$run');
+    final b = await Person.register('b.group.$run');
+    final c = await Person.register('c.group.$run');
+    await acquaint(a, b);
+    await acquaint(a, c);
+    await acquaint(b, c);
+    final group = (await a.state.conversations.createGroup('Walks', [b.id, c.id]))!;
+    await settle();
+    await b.look();
+    await c.look();
+    await settle();
+    for (final p in [a, b, c]) {
+      await p.look();
+    }
+
+    await a.say(group, 'who is coming?');
+    await settle();
+    for (final p in [b, c]) {
+      final queued = [for (final e in await p.queue()) if (e['groupId'] == group) e];
+      expect(queued.map((e) => e['type']), ['sealed'], reason: p.name);
+      expect(queued.single['senderAccountId'], isNull);
+    }
+    // A's own phone has a copy too, which it drops without a word.
+    expect([for (final e in await a.queue()) if (e['groupId'] == group) e['type']], ['sealed']);
+    for (final p in [a, b, c]) {
+      await p.look();
+    }
+    expect(b.textsIn(group), contains('who is coming?'));
+    expect(c.textsIn(group), contains('who is coming?'));
+    expect(a.textsIn(group).where((t) => t == 'who is coming?'), hasLength(1));
+    // Receipts for it have come back since; the copy itself is gone, and
+    // opening it is not something the chat complains about.
+    expect([for (final e in await a.queue()) if (e['groupId'] == group) e], isEmpty);
+    expect(a.state.conversations.failure, isNull);
+
+    // C is removed and still holds everybody's profile key.
+    await a.state.services.api.leaveGroup(group, c.id);
+    await a.say(group, 'without C');
+    await settle();
+    expect([for (final e in await c.queue()) if (e['groupId'] == group) e], isEmpty);
+    await b.look();
+    expect(b.textsIn(group), contains('without C'));
+
+    // And B, blocked by A, is not heard in the group either.
+    expect(await a.state.conversations.block(b.id), isTrue);
+    await settle();
+    await b.say(group, 'can A hear this?');
+    await settle();
+    await a.look();
+    expect(a.textsIn(group), isNot(contains('can A hear this?')));
+  }, skip: skip,);
+
+  test('a profile picture is seen by somebody who was only written to', () async {
+    final a = await Person.register('a.pic.$run');
+    final b = await Person.register('b.pic.$run');
+    expect(await a.state.conversations.setOwnAvatar(_png), isTrue);
+    await a.state.conversations.addContact(b.name);
+    await a.state.conversations.openConversation(b.name);
+    await a.say(b.id, 'see my picture?');
+    await settle();
+    // B never adds A.
+    await b.look();
+    await b.state.conversations.openConversation(a.name);
+    await until(() => b.state.conversations.avatarFor(a.id) != null, "A's picture at B");
+  }, skip: skip,);
+
+  test('a hidden display name stays hidden from somebody who added its owner', () async {
+    final a = await Person.register('a.name.$run');
+    final b = await Person.register('b.name.$run');
+    await a.state.security.load();
+    await a.state.security.setDisplayNameVisibility('contacts');
+    await b.state.conversations.addContact(a.name);
+    expect((await b.state.services.api.lookup(a.name))['displayName'], isNull);
+    await a.state.conversations.addContact(b.name);
+    expect((await b.state.services.api.lookup(a.name))['displayName'], 'Name of ${a.name}');
+  }, skip: skip,);
+}

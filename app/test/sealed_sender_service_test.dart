@@ -140,7 +140,7 @@ class FakeServer {
         if (request.method == 'GET' && path == '/v1/blocks') {
           return _json(200, {
             'blocked': [
-              for (final id in blocks[me.accountId] ?? const <String>{}) {'accountId': id},
+              for (final id in blocks[me.accountId] ?? const <String>{}) {'id': id},
             ],
           });
         }
