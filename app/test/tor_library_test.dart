@@ -50,6 +50,8 @@ void main() {
       final script = File('scripts/build_tor.sh').readAsStringSync();
       expect(RegExp(r'cargo build --release(?! --locked)').hasMatch(script), isFalse);
       expect(script, contains('third_party/tor_dart/rust'));
+      // Without it OpenSSL does not build for Android, and Tor with it.
+      expect(script, contains(r'"RANLIB_${lower}=$bin/llvm-ranlib"'));
     });
   });
 }

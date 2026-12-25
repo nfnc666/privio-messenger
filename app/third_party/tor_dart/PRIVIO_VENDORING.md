@@ -48,6 +48,14 @@ and a `rust/target` folder of build leftovers (no binaries in it).
 
 Nothing in `rust/src/api/` or `lib/tor.dart` was changed.
 
+## Its TLS
+
+The connections between Tor relays are TLS. On iOS that is Apple's own
+(Security.framework); on Android and Linux it is OpenSSL, compiled from the
+source crate `openssl-src` pinned in `Cargo.lock`, statically, and never taken
+from the system or downloaded as a binary. So the Android app carries an
+OpenSSL, and an OpenSSL advisory is a reason to update this binding.
+
 ## What was reviewed
 
 * `rust/src/api/tor.rs` (780 lines): starts an Arti client with the given

@@ -52,11 +52,15 @@ for target in "$@"; do
       upper="$(echo "$target" | tr '[:lower:]-' '[:upper:]_')"
       lower="$(echo "$target" | tr '-' '_')"
       rustup target add "$target"
+      # RANLIB as well, which libsignal does not need: on Android Tor's TLS is
+      # OpenSSL, compiled along with it, and its makefile calls ranlib by a name
+      # the NDK no longer ships.
       # 16 KB pages: required of native code in apps on Android 15 and later.
       env \
         "CARGO_TARGET_${upper}_LINKER=$bin/$clang_prefix-clang" \
         "CC_${lower}=$bin/$clang_prefix-clang" \
         "AR_${lower}=$bin/llvm-ar" \
+        "RANLIB_${lower}=$bin/llvm-ranlib" \
         "CARGO_TARGET_${upper}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384" \
         cargo build --release --locked --target "$target"
       ;;
