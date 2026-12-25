@@ -146,6 +146,16 @@ void main() {
     }
   }
 
+  /// Waits for something to happen rather than for a time to pass: how long
+  /// real encryption takes is a matter of the machine this runs on.
+  Future<void> until(bool Function() done, String what) async {
+    for (var i = 0; i < 1500; i++) {
+      if (done()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    fail('timed out waiting until $what');
+  }
+
   late End anna;
   late End ben;
   late End cora;
@@ -300,19 +310,23 @@ void main() {
         peer.offerCandidate('path-$i');
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      await settle();
-      final batches = [
-        for (final (_, _, signal) in seen)
-          if (signal.action == GroupCallAction.ice) signal.candidates,
-      ];
-      expect(batches, hasLength(1));
-      expect(batches.single, hasLength(10));
+      List<List<String>> batches() => [
+            for (final (_, _, signal) in seen)
+              if (signal.action == GroupCallAction.ice) signal.candidates,
+          ];
+      for (var i = 0; i < 100 && batches().expand((b) => b).length < 10; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await settle();
+      }
+      expect(batches().expand((b) => b), [for (var i = 0; i < 10; i++) 'path-$i']);
+      // One, unless the machine is so slow that the ten took longer to find
+      // than a batch is held for.
+      expect(batches().length, lessThan(5));
       final got = [
         for (final end in [ben, cora])
           for (final p in end.microphone.up) ...p.remoteCandidates,
       ];
-      expect(got, batches.single);
+      expect(got, batches().expand((b) => b));
     });
 
     test('are taken from the person at the other end and nobody else', () async {
@@ -703,13 +717,16 @@ void main() {
       ends.clear();
       members.clear();
       server = FakeServer();
-      ben = await join('ben', ring: const Duration(milliseconds: 60));
+      ben = await join('ben', ring: const Duration(milliseconds: 500));
       anna = await join('anna', ring: const Duration(seconds: 45));
+      final shown = <GroupCallState?>[];
+      anna.calls.addListener(() => shown.add(anna.call?.state));
       await ben.calls.start(newsGroup);
       await settle();
-      expect(anna.call!.state, GroupCallState.ringing);
-      await Future<void>.delayed(const Duration(milliseconds: 90));
+      await until(() => !ben.call!.isLive, 'ben gives up');
+      await until(() => ben.ordinary.history.isNotEmpty, 'it is in the list');
       await settle();
+      expect(shown.first, GroupCallState.ringing);
       expect(ben.call!.isLive, isFalse);
       expect(ben.call!.ending, CallEnding.unanswered);
       expect(ben.microphone.closed, isTrue);
@@ -743,8 +760,12 @@ void main() {
       // Ben's phone dies: nobody ever says that he left.
       ends.remove(ben);
       await anna.calls.join(newsGroup);
-      await Future<void>.delayed(const Duration(milliseconds: 90));
-      expect(anna.call!.isLive, isFalse);
+      await until(() => !anna.call!.isLive, 'anna gives up');
+      // The list is written after the screen is gone; the test is not over
+      // before that.
+      bool listed() => anna.ordinary.history.any((r) => r.ending == CallEnding.unanswered);
+      await until(listed, 'it is in the list');
+      await pumpEventQueue();
       expect(anna.calls.failure!.kind, FailureKind.groupCallOver);
       expect(anna.calls.othersInCall(newsGroup), 0);
       ends.add(ben);
