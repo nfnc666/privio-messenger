@@ -104,6 +104,25 @@ abstract interface class CallPeer {
   Future<void> close();
 }
 
+/// The microphone of a group call, and the connections that send it.
+///
+/// Opened once and shared. A connection of its own to each person must not
+/// mean a microphone of its own: closing the one to somebody who left would
+/// turn the sound off for everybody who stayed.
+abstract interface class GroupCallMedia {
+  /// Throws [CallPeerException] when the device says no.
+  Future<void> open();
+
+  /// A new connection that sends this microphone. Only after [open].
+  CallPeer connect(List<Map<String, dynamic>> iceServers);
+
+  Future<void> setMuted(bool muted);
+  Future<void> setSpeakerOn(bool on);
+
+  /// Releases the microphone. The connections are closed by whoever made them.
+  Future<void> close();
+}
+
 /// Builds a peer connection per call.
 ///
 /// A factory rather than one long-lived object: a connection belongs to one

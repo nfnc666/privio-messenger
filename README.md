@@ -1005,7 +1005,7 @@ because the socket and the poll each delivered the same envelope once.
 | **Voice calls** | ✅ | WebRTC over the Signal session the chat already uses: the SDP and the candidates are sealed to the other device, so the server routes a call without learning either party's address |
 | **STUN / TURN** | ✅ | Configured on the server and handed to clients, with time-limited TURN credentials that name no account. Privio runs no relay of its own — a deployment points at its own, or at none |
 | **Video calls** | ✅ | The camera button in a chat places one: the other side's picture full-bleed, your own in a small window, and a camera you can turn off mid-call |
-| **Group calls** | 📋 | A different piece of machinery, not the same one with more people in it |
+| **Group calls** | 🔧 | Voice, up to six people, each device connected directly to every other one: no media server, so nothing in the middle that could listen or add a listener. Tested automatically and against the real server's code, not yet confirmed on real devices ([details](docs/calls-security.md)) |
 | **Channels** | ✅ | Public and private, both encrypted; discovery, feed, per-admin permissions, join links |
 | **Join links** | ✅ | Shareable links for channels and groups; the key follows device to device, never through the server |
 | **Disguise mode** | ✅ | Android and the web build: a locked Privio opens to a working calculator, in an iPhone or a Samsung skin. Any sum that comes to the passcode opens it; any sum that comes to the duress code wipes; anything else is arithmetic. Not offered on iOS |

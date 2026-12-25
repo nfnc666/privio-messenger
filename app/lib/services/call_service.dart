@@ -160,13 +160,31 @@ class CallService extends ChangeNotifier {
   /// Why the last call could not be opened, as a case for the screen to say.
   Failure? get failure => _failure;
 
-  /// True when a new call cannot be started because one is already up.
-  bool get isBusy => _call?.isLive ?? false;
+  /// True when a new call cannot be started because one is already up, here
+  /// or in a group.
+  bool get isBusy => (_call?.isLive ?? false) || (busyElsewhere?.call() ?? false);
+
+  /// Whether this device is on a group call. Set by [PrivioServices]; the two
+  /// kinds share one microphone and one pair of ears.
+  bool Function()? busyElsewhere;
+
+  /// Files a call of the other kind in the one list there is.
+  Future<void> record(CallRecord record) async {
+    await _remember(record);
+    notifyListeners();
+  }
 
   /// Reads the call log written by earlier runs.
   Future<void> load() async {
     final raw = await _store?.readCallLog();
-    if (raw == null) return;
+    if (raw == null) {
+      // Nothing written is nothing to show, not a reason to keep what was
+      // shown before: the store may have been emptied since.
+      if (_history.isEmpty) return;
+      _history = const [];
+      notifyListeners();
+      return;
+    }
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
       _history = [
@@ -284,6 +302,7 @@ class CallService extends ChangeNotifier {
     _pendingOffer = null;
     call.state = CallState.connecting;
     notifyListeners();
+    _tellOwnDevices(call, CallAction.answer);
     await _send(
       call.party.username,
       CallSignal(
@@ -296,7 +315,70 @@ class CallService extends ChangeNotifier {
   }
 
   /// Refuses the call that is ringing.
-  Future<void> decline() => _finish(CallEnding.declined, tell: CallAction.decline);
+  Future<void> decline() async {
+    final call = _call;
+    if (call != null && call.isLive) _tellOwnDevices(call, CallAction.decline);
+    await _finish(CallEnding.declined, tell: CallAction.decline);
+  }
+
+  /// Stops this account's other devices ringing for a call that has been
+  /// dealt with on this one.
+  void _tellOwnDevices(ActiveCall call, CallAction action) => unawaited(
+        _messaging
+            .tellOwnDevices(
+              conversationId: call.party.accountId,
+              isGroup: false,
+              payload: MessagePayload.callSignal(CallSignal(callId: call.id, action: action)),
+            )
+            .catchError((Object _) {}),
+      );
+
+  /// Another of this account's devices picked the call up, or turned it down.
+  ///
+  /// Silent: the caller is told nothing, because from here there is nothing
+  /// to tell, and it is not in the list as a call somebody missed.
+  Future<void> handledElsewhere(CallSignal signal) async {
+    final call = _call;
+    final ringingHere =
+        call != null && call.id == signal.callId && call.state == CallState.ringing;
+    // Settled first, and whether or not it rang: the offer may still be on
+    // its way.
+    if (call?.id != signal.callId || ringingHere) _markSettled(signal.callId);
+    if (ringingHere) {
+      _cancelRingTimeout();
+      call
+        ..state = CallState.ended
+        ..ending = CallEnding.hungUp;
+      _pendingOffer = null;
+      _earlyCandidates.clear();
+      _peerIdentity = null;
+      _pinnedFingerprint = null;
+    }
+    final kept = [
+      for (final record in _history)
+        if (record.id != signal.callId || !record.wasMissed) record,
+    ];
+    if (kept.length != _history.length) {
+      _history = kept;
+      await _store?.writeCallLog(jsonEncode([for (final r in kept) r.toJson()]));
+    }
+    notifyListeners();
+  }
+
+  /// The account is leaving this device, by signing out or by being wiped.
+  ///
+  /// A call that is up ends, which is what closes the microphone. And the list
+  /// goes from memory as well as from disk: left here, it was the next
+  /// account's list of whom the last one had spoken to, and the next call
+  /// wrote it back.
+  Future<void> forget({required bool tell}) async {
+    await _finish(CallEnding.hungUp, tell: tell ? CallAction.hangUp : null);
+    _call = null;
+    _failure = null;
+    _requireVerified = false;
+    _settled.clear();
+    await clearHistory();
+  }
 
   /// Ends the call that is up, or gives up on one that is still ringing.
   Future<void> hangUp() => _finish(CallEnding.hungUp, tell: CallAction.hangUp);
@@ -402,6 +484,14 @@ class CallService extends ChangeNotifier {
     if (signal.action != CallAction.offer) {
       final expected = _peerIdentity;
       if (expected != null) {
+        // Somebody with two devices picked up on one. What the other says —
+        // that nobody answered, that it was turned down there — is about its
+        // own ringing. It used to end the call that was up, three quarters of
+        // a minute in, with a warning about a changed safety number. Not
+        // followed either: this call is with the device it was made with.
+        if (senderAccountId == expected.accountId && senderDeviceIndex != expected.deviceIndex) {
+          return;
+        }
         final refusal = _guard.admitSignal(
           expected: expected,
           accountId: senderAccountId,
@@ -815,8 +905,12 @@ class CallService extends ChangeNotifier {
   /// wire in whatever order the seals happened to finish, and `hangUp` could
   /// overtake the `answer` it was ending.
   Future<void> _send(String username, CallSignal signal) {
-    final next =
-        _sending.then((_) => _messaging.sendPayload(username, MessagePayload.callSignal(signal)));
+    // `then<void>`, because what comes back is a count of devices: a caller
+    // that swallows a failed goodbye with a handler returning nothing was
+    // answered with a second error about the type of the first.
+    final next = _sending.then<void>(
+      (_) => _messaging.sendPayload(username, MessagePayload.callSignal(signal)),
+    );
     // The chain must survive a failed send: one unreachable candidate cannot be
     // allowed to block every signal after it, including the goodbye.
     _sending = next.then((_) {}).catchError((Object _) {});

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'group_call.dart';
+
 /// What one call signal is asking the other side to do.
 ///
 /// Signalling is the part of a call that decides *how* the two devices will
@@ -96,14 +98,27 @@ class CallSignal {
     this.sdp,
     this.candidate,
     this.ending,
+    this.group,
   });
+
+  /// A signal of a group call, in the envelope a call signal travels in.
+  CallSignal.forGroup(GroupCallSignal signal)
+      : callId = signal.callId,
+        action = CallAction.hangUp,
+        media = CallMedia.audio,
+        sdp = null,
+        candidate = null,
+        ending = null,
+        group = signal;
 
   factory CallSignal.fromJson(Map<String, dynamic> json) => CallSignal(
         callId: json['id'] as String? ?? '',
+        group: GroupCallSignal.fromJson(json),
         action: CallAction.parse(json['a'] as String?) ?? CallAction.hangUp,
         media: CallMedia.parse(json['m'] as String?),
         sdp: json['s'] as String?,
-        candidate: json['c'] as String?,
+        // A list on a group call's signal, which is read by its own class.
+        candidate: json['c'] is String ? json['c'] as String : null,
         ending: CallEnding.parse(json['e'] as String?),
       );
 
@@ -124,7 +139,12 @@ class CallSignal {
   /// Why it ended, on a signal that ends it.
   final CallEnding? ending;
 
-  Map<String, dynamic> toJson() => {
+  /// Set when this belongs to a group call. Everything else here then says
+  /// nothing: [action] reads as it would on a build that has never heard of
+  /// one.
+  final GroupCallSignal? group;
+
+  Map<String, dynamic> toJson() => group?.toJson() ?? {
         'id': callId,
         'a': action.wireName,
         if (action == CallAction.offer) 'm': media.wireName,

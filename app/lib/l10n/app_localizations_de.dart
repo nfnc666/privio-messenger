@@ -2627,6 +2627,64 @@ class AppTextDe extends AppText {
   String get callConnecting => 'Verbinde …';
 
   @override
+  String get groupCallStart => 'Sprachanruf mit der Gruppe';
+
+  @override
+  String get groupCallIncoming => 'Gruppenanruf';
+
+  @override
+  String get groupCallWaiting => 'Warte auf die anderen …';
+
+  @override
+  String get groupCallJoin => 'Beitreten';
+
+  @override
+  String groupCallOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ein Anruf läuft, $count Personen sind dabei',
+      one: 'Ein Anruf läuft, 1 Person ist dabei',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupCallNotReached => 'Nicht verbunden';
+
+  @override
+  String groupCallKeyChanged(String who) {
+    return '$who ist nicht verbunden: Die Sicherheitsnummer ist nicht die, die Privio hatte. Vergleicht sie über einen anderen Weg. Der Anruf läuft ohne diese Person weiter.';
+  }
+
+  @override
+  String groupCallNotVerified(String who) {
+    return '$who ist nicht verbunden: Du sprichst nur mit Personen, deren Sicherheitsnummer du bestätigt hast, und diese ist auf diesem Gerät nicht bestätigt.';
+  }
+
+  @override
+  String groupCallNotEncrypted(String who) {
+    return '$who ist nicht verbunden: Das andere Gerät hat eine Verbindung angefordert, die Privio nicht verschlüsseln kann.';
+  }
+
+  @override
+  String groupCallNotProven(String who) {
+    return '$who ist nicht verbunden: In der Aushandlung war nicht belegt, dass es wirklich das Gerät dieser Person ist.';
+  }
+
+  @override
+  String failureGroupCallTooMany(int count) {
+    return 'Gruppenanrufe gehen mit bis zu $count Personen, weil jedes Telefon direkt mit jedem anderen verbunden ist. In dieser Gruppe sind mehr.';
+  }
+
+  @override
+  String get failureGroupCallNobodyElse =>
+      'In dieser Gruppe ist sonst niemand.';
+
+  @override
+  String get failureGroupCallOver => 'Der Anruf ist vorbei.';
+
+  @override
   String get callEnded => 'Anruf beendet';
 
   @override

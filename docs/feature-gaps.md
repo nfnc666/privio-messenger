@@ -20,7 +20,8 @@ a random ID, no address-book upload, no plaintext exception for bots.
 | Photo that can be viewed once | **done on this branch** | own payload type `once`; no key kept anywhere after opening; see `docs/view-once.md` |
 | Hide the display name from strangers (incognito profile) | **done on this branch** | `privacy.displayName`: everyone / contacts / nobody, hidden reads as no name; see `docs/incognito-profile.md` |
 | Tor without a second app | **built on this branch**, not yet confirmed on devices | Arti built from source, routed through the SOCKS5 path, closed while not ready; see `docs/tor.md` |
-| Group calls | 1:1 calls only | needs an SFU and end-to-end media keys; separate design document first |
+| Group calls, small | **built on this branch**, not yet confirmed on devices | voice, up to six people, every device connected to every other one, no server for the media; see `docs/calls-security.md` |
+| Group calls with video, or for more than six | not there | needs a server that forwards media (SFU) and end-to-end keys for the frames; separate design document first |
 
 ## Editing a message
 

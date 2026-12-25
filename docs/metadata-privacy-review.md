@@ -191,7 +191,17 @@ sealed payload**, so candidate IP addresses are not visible to the Privio server
 server, and a TURN server sees both endpoints' addresses and the call's duration
 and bitrate.
 
-No call log is stored server-side. The call history on the device is local.
+A call in a group adds nothing the server can read: its signals are the same
+sealed envelopes, sent to each member separately and **without the group's id**.
+What it does add is a pattern. Several accounts that send each other a burst of
+small envelopes at one moment are probably in a call together, and the member
+list of the group is asked for when somebody starts one or comes in. It is not
+asked for with every signal, so that the length and the course of a call do not
+show in those requests.
+
+No call log is stored server-side. The call history on the device is local, and
+is removed with the account when somebody signs out, deletes it or enters the
+duress code.
 
 ## 10. Device information
 

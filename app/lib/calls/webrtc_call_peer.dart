@@ -25,7 +25,20 @@ class WebRtcCallPeer implements CallPeer {
             ? [
                 for (final url in configuredIceServers) {'urls': url},
               ]
-            : iceServers;
+            : iceServers,
+        _shared = null;
+
+  /// One connection of a group call, sending a microphone that belongs to the
+  /// call and outlives the connection. See [WebRtcGroupMedia].
+  WebRtcCallPeer.sharing(rtc.MediaStream microphone, {List<Map<String, dynamic>>? iceServers})
+      : _iceServers = (iceServers == null || iceServers.isEmpty)
+            ? [
+                for (final url in configuredIceServers) {'urls': url},
+              ]
+            : iceServers,
+        _shared = microphone;
+
+  final rtc.MediaStream? _shared;
 
   /// Where to ask "what is my public address".
   ///
@@ -72,7 +85,7 @@ class WebRtcCallPeer implements CallPeer {
       throw StateError('Calls are disabled while a proxy is active');
     }
     try {
-      _local = await rtc.navigator.mediaDevices.getUserMedia({
+      _local = _shared ?? await rtc.navigator.mediaDevices.getUserMedia({
         'audio': true,
         'video': media.isVideo
             ? {
@@ -246,15 +259,18 @@ class WebRtcCallPeer implements CallPeer {
   Future<void> close() async {
     // Order matters: stopping the tracks is what turns the camera light off,
     // and it has to happen even if closing the connection throws.
-    for (final track in _local?.getTracks() ?? const <rtc.MediaStreamTrack>[]) {
-      await track.stop();
+    // Not a microphone that is shared: the rest of the group is still on it.
+    if (_shared == null) {
+      for (final track in _local?.getTracks() ?? const <rtc.MediaStreamTrack>[]) {
+        await track.stop();
+      }
     }
     // Renderers first, so nothing is still pointing at a stream being disposed.
     await _localRenderer?.dispose();
     await _remoteRenderer?.dispose();
     _localRenderer = null;
     _remoteRenderer = null;
-    await _local?.dispose();
+    if (_shared == null) await _local?.dispose();
     _local = null;
     _remote = null;
     await _connection?.close();
@@ -292,6 +308,8 @@ class WebRtcCallPeer implements CallPeer {
 
   /// Tells a refusal apart from a missing device, because the two need
   /// different sentences: one is fixed in settings, the other is not fixable.
+  static CallPeerFailure failureFrom(Object error, CallMedia media) => _failureFrom(error, media);
+
   static CallPeerFailure _failureFrom(Object error, CallMedia media) {
     final text = error.toString().toLowerCase();
     if (text.contains('notallowed') || text.contains('permission') || text.contains('denied')) {
@@ -301,5 +319,62 @@ class WebRtcCallPeer implements CallPeer {
       return media.isVideo ? CallPeerFailure.noCamera : CallPeerFailure.noMicrophone;
     }
     return CallPeerFailure.unavailable;
+  }
+}
+
+/// A group call's microphone, on libwebrtc. The encryption is the same as in a
+/// call between two people, once per connection: DTLS-SRTP, with keys that
+/// exist on the two devices at its ends and nowhere else.
+class WebRtcGroupMedia implements GroupCallMedia {
+  rtc.MediaStream? _microphone;
+
+  @override
+  Future<void> open() async {
+    if (ProxyController.instance.blocksCalls) {
+      throw StateError('Calls are disabled while a proxy is active');
+    }
+    try {
+      _microphone = await rtc.navigator.mediaDevices.getUserMedia({'audio': true, 'video': false});
+    } on Object catch (error) {
+      throw CallPeerException(
+        WebRtcCallPeer.failureFrom(error, CallMedia.audio),
+        const Failure(FailureKind.callMicrophoneUnavailable),
+      );
+    }
+  }
+
+  @override
+  CallPeer connect(List<Map<String, dynamic>> iceServers) {
+    final microphone = _microphone;
+    if (microphone == null) {
+      throw const CallPeerException(
+        CallPeerFailure.unavailable,
+        Failure(FailureKind.callNotOpen),
+      );
+    }
+    return WebRtcCallPeer.sharing(microphone, iceServers: iceServers);
+  }
+
+  @override
+  Future<void> setMuted(bool muted) async {
+    for (final track in _microphone?.getAudioTracks() ?? const <rtc.MediaStreamTrack>[]) {
+      track.enabled = !muted;
+    }
+  }
+
+  @override
+  Future<void> setSpeakerOn(bool on) async {
+    for (final track in _microphone?.getAudioTracks() ?? const <rtc.MediaStreamTrack>[]) {
+      track.enableSpeakerphone(on);
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    for (final track in _microphone?.getTracks() ?? const <rtc.MediaStreamTrack>[]) {
+      await track.stop();
+    }
+    await _microphone?.dispose();
+    _microphone = null;
   }
 }

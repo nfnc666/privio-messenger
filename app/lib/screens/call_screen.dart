@@ -142,12 +142,12 @@ class _CallScreenState extends State<CallScreen> {
                 ),
                 Spacer(flex: remote == null ? 3 : 1),
                 if (ringing)
-                  _RingingControls(
+                  RingingCallControls(
                     onAccept: calls.accept,
                     onDecline: calls.decline,
                   )
                 else
-                  _InCallControls(
+                  InCallControls(
                     muted: call.muted,
                     speakerOn: call.speakerOn,
                     video: call.isVideo,
@@ -207,16 +207,15 @@ class _CallScreenState extends State<CallScreen> {
       };
 }
 
-class _RingingControls extends StatelessWidget {
-  const _RingingControls({required this.onAccept, required this.onDecline});
+class RingingCallControls extends StatelessWidget {
+  const RingingCallControls({required this.onAccept, required this.onDecline, super.key});
 
   final Future<void> Function() onAccept;
   final Future<void> Function() onDecline;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return _ButtonRow(
       children: [
         _CallButton(
           icon: Icons.call_end_rounded,
@@ -235,8 +234,8 @@ class _RingingControls extends StatelessWidget {
   }
 }
 
-class _InCallControls extends StatelessWidget {
-  const _InCallControls({
+class InCallControls extends StatelessWidget {
+  const InCallControls({
     required this.muted,
     required this.speakerOn,
     required this.video,
@@ -245,6 +244,7 @@ class _InCallControls extends StatelessWidget {
     required this.onSpeaker,
     required this.onCamera,
     required this.onHangUp,
+    super.key,
   });
 
   final bool muted;
@@ -263,8 +263,7 @@ class _InCallControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return _ButtonRow(
       children: [
         _CallButton(
           icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
@@ -300,6 +299,25 @@ class _InCallControls extends StatelessWidget {
   }
 }
 
+/// The buttons, each with an equal share of the width.
+///
+/// Side by side at their own size, four of them were wider than an ordinary
+/// Android phone, and one long word was enough for three.
+class _ButtonRow extends StatelessWidget {
+  const _ButtonRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PrivioSpacing.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final child in children) Expanded(child: child)],
+        ),
+      );
+}
+
 class _CallButton extends StatelessWidget {
   const _CallButton({
     required this.icon,
@@ -329,7 +347,7 @@ class _CallButton extends StatelessWidget {
         borderRadius: const BorderRadius.all(PrivioRadius.button),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: PrivioSpacing.md,
+            horizontal: PrivioSpacing.xs,
             vertical: PrivioSpacing.sm,
           ),
           child: Column(
@@ -342,7 +360,13 @@ class _CallButton extends StatelessWidget {
                 child: Icon(icon, color: onColour, size: 28),
               ),
               const SizedBox(height: PrivioSpacing.sm),
-              Text(label, style: Theme.of(context).textTheme.labelSmall),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
             ],
           ),
         ),

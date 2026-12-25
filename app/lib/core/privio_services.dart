@@ -2,6 +2,7 @@ import 'dart:async';
 import '../network/proxy_controller.dart';
 
 import '../calls/call.dart';
+import '../calls/call_peer.dart';
 import '../calls/ice_servers.dart';
 import '../calls/webrtc_call_peer.dart';
 import '../crypto/crypto_storage.dart';
@@ -12,12 +13,14 @@ import '../crypto/safety_number.dart';
 import '../data/archive.dart';
 import '../data/message_store.dart';
 import '../data/security_log.dart';
+import '../media/attachment.dart';
 import '../media/voice_player.dart';
 import '../media/photo_source.dart';
 import '../media/voice_recorder.dart';
 import '../services/backup_service.dart';
 import '../services/call_service.dart';
 import '../services/channel_service.dart';
+import '../services/group_call_service.dart';
 import '../services/messaging_service.dart';
 import '../services/sealed_sender_service.dart';
 import 'api_client.dart';
@@ -35,6 +38,8 @@ class PrivioServices {
     required this.messaging,
     required this.channels,
     CallService? calls,
+    CallPeerFactory? callPeers,
+    GroupCallMedia Function()? groupCallMedia,
     required this.recorder,
     required this.player,
     PhotoSource? photos,
@@ -60,7 +65,9 @@ class PrivioServices {
     this.calls = calls ??
         CallService(
           messaging: messaging,
-          peers: (iceServers) => WebRtcCallPeer(iceServers: iceServers),
+          // Both kinds of media can be handed in, so a test drives this very
+          // wiring rather than one of its own.
+          peers: callPeers ?? (iceServers) => WebRtcCallPeer(iceServers: iceServers),
           ice: ice,
           lookUp: (accountId) async {
             final known = store.conversationWith(accountId)?.user;
@@ -75,17 +82,51 @@ class PrivioServices {
           // What the user has made of that account's safety number. Read from
           // the same place the chat header reads it, so a call and a chat never
           // disagree about whether a key has been checked.
-          verificationOf: (accountId) async {
-            final me = await secureStore.readAccountId();
-            if (me == null) return VerificationState.unverified;
-            final numbers = await crypto.safetyNumbers(
-              localAccountId: me,
-              remoteAccountId: accountId,
-            );
-            return numbers.state;
-          },
+          verificationOf: _verificationOf,
           store: secureStore,
         );
+    final ordinary = this.calls;
+    final inGroups = groupCalls = GroupCallService(
+      send: (username, signal) =>
+          messaging.sendPayload(username, MessagePayload.callSignal(signal)),
+      tellOwnDevices: (groupId, signal) => messaging.tellOwnDevices(
+        conversationId: groupId,
+        isGroup: true,
+        payload: MessagePayload.callSignal(signal),
+      ),
+      media: groupCallMedia ?? WebRtcGroupMedia.new,
+      iceServers: () => ice.current.servers,
+      membersOf: (groupId) async => [
+        for (final member in await messaging.groupMembers(groupId))
+          CallParty(
+            accountId: member.accountId,
+            username: member.username,
+            displayName: member.displayName,
+          ),
+      ],
+      self: secureStore.readAccountId,
+      nameOf: (groupId) => store.conversationWith(groupId)?.group?.name,
+      verificationOf: _verificationOf,
+      // The one switch for "only people I have checked", for both kinds.
+      requireVerified: () => ordinary.requireVerified,
+      busyElsewhere: () => ordinary.current?.isLive ?? false,
+      record: ordinary.record,
+    );
+    ordinary.busyElsewhere = () => inGroups.isLive;
+  }
+
+  Future<VerificationState> _verificationOf(String accountId) async {
+    final me = await secureStore.readAccountId();
+    if (me == null) return VerificationState.unverified;
+    final numbers = await crypto.safetyNumbers(localAccountId: me, remoteAccountId: accountId);
+    return numbers.state;
+  }
+
+  /// Ends whatever call is up and takes the list of calls with it. For an
+  /// account that is leaving this device.
+  Future<void> forgetCalls({required bool tell}) async {
+    await groupCalls.forget(tell: tell);
+    await calls.forget(tell: tell);
   }
 
   /// Where the API lives. Overridden at build time:
@@ -142,6 +183,9 @@ class PrivioServices {
   /// server's to read.
   late final CallService calls;
 
+  /// Calls in small groups, by voice and without a server in the middle.
+  late final GroupCallService groupCalls;
+
   /// Sealed sender: the trust root, the certificate and the access key. See
   /// docs/sealed-sender.md.
   late final SealedSenderService sealedSender;
@@ -196,6 +240,7 @@ class PrivioServices {
   final MessageArchive archive;
 
   void dispose() {
+    groupCalls.dispose();
     calls.dispose();
     unawaited(recorder.dispose());
     unawaited(player.dispose());

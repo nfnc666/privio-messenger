@@ -6,6 +6,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
+import 'package:privio/calls/call.dart';
+import 'package:privio/calls/call_signal.dart';
+import 'package:privio/calls/group_call.dart';
 import 'package:privio/core/api_client.dart';
 import 'package:privio/core/app_state.dart';
 import 'package:privio/core/passcode.dart';
@@ -15,6 +18,7 @@ import 'package:privio/crypto/crypto_storage.dart';
 import 'package:privio/crypto/privio_crypto.dart';
 import 'package:privio/crypto/sealed_sender.dart';
 import 'package:privio/data/message_store.dart';
+import 'package:privio/media/attachment.dart';
 import 'package:privio/media/photo.dart';
 import 'package:privio/models/models.dart';
 import 'package:privio/services/backup_service.dart';
@@ -22,6 +26,8 @@ import 'package:privio/services/channel_service.dart';
 import 'package:privio/services/messaging_service.dart';
 import 'package:privio/services/sealed_sender_service.dart';
 
+import '../support/fake_call_peer.dart';
+import '../support/fake_group_media.dart';
 import '../support/fake_voice.dart';
 
 /// The app's own code against the real server, not against a stand-in for it.
@@ -41,15 +47,27 @@ import '../support/fake_voice.dart';
 final String? _url = Platform.environment['PRIVIO_E2E_URL'];
 
 class Person {
-  Person(this.name, this.state, this.secrets);
+  Person(this.name, this.state, this.secrets, this.microphones, this.connections);
   final String name;
+
+  /// What calls were given instead of a microphone: the one thing about them
+  /// that is not real in here.
+  final List<FakeGroupMedia> microphones;
+  final List<FakeCallPeer> connections;
   final AppState state;
   final InMemorySecureStore secrets;
 
   String get id => state.accountId!;
   MessageStore get store => state.services.store;
 
-  static Future<Person> register(String name) async {
+  static Future<Person> register(String name) => _start(name, isNew: true);
+
+  /// The same account on another device.
+  static Future<Person> signIn(String name) => _start(name, isNew: false);
+
+  static Future<Person> _start(String name, {required bool isNew}) async {
+    final microphones = <FakeGroupMedia>[];
+    final connections = <FakeCallPeer>[];
     final api = PrivioApiClient(baseUrl: Uri.parse(_url!), client: http.Client());
     final crypto = await PrivioCrypto.open(InMemoryCryptoStorage());
     final messaging = MessagingService(api: api, crypto: crypto);
@@ -66,16 +84,28 @@ class Person {
         backup: BackupService(api: api, store: secrets, messages: store),
         store: store,
         secureStore: secrets,
+        callPeers: (_) {
+          final peer = FakeCallPeer();
+          connections.add(peer);
+          return peer;
+        },
+        groupCallMedia: () {
+          final media = FakeGroupMedia();
+          microphones.add(media);
+          return media;
+        },
       ),
       store: secrets,
     );
     await state.initialise();
     expect(
-      await state.register(username: name, password: 'correct-horse-battery', displayName: 'Name of $name'),
+      isNew
+          ? await state.register(username: name, password: 'correct-horse-battery', displayName: 'Name of $name')
+          : await state.signIn(username: name, password: 'correct-horse-battery'),
       isTrue,
-      reason: 'registering $name',
+      reason: 'signing in as $name',
     );
-    final person = Person(name, state, secrets);
+    final person = Person(name, state, secrets, microphones, connections);
     await until(() => state.services.sealedSender.status == SealedSenderStatus.on,
         'sealed sender for $name',);
     // No socket and no poll: each test decides when somebody looks.
@@ -349,6 +379,123 @@ void main() {
       }),
     );
     expect(login.statusCode, 401, reason: login.body);
+  }, skip: skip,);
+
+  /// Lets everybody read what is waiting for them, until nothing is.
+  Future<void> talk(List<Person> people) async {
+    for (var round = 0; round < 8; round++) {
+      await settle();
+      for (final person in people) {
+        await person.state.conversations.drain();
+      }
+      connectAll([for (final person in people) ...person.microphones]);
+    }
+  }
+
+  test('a call in a group: everybody with everybody, and nobody else', () async {
+    final a = await Person.register('a.round.$run');
+    final b = await Person.register('b.round.$run');
+    final c = await Person.register('c.round.$run');
+    final d = await Person.register('d.round.$run');
+    await acquaint(a, b);
+    await acquaint(a, c);
+    await acquaint(b, c);
+    await acquaint(b, d);
+    final group = (await a.state.conversations.createGroup('Walks', [b.id, c.id]))!;
+    await settle();
+    for (final p in [b, c]) {
+      await p.look();
+    }
+
+    // The group's name is sealed, and the key to it comes with a message.
+    await a.say(group, 'shall we talk?');
+    await talk([b, c, a]);
+    await a.state.services.groupCalls.start(group);
+    expect(a.state.services.groupCalls.failure, isNull);
+    await settle();
+    // What the server holds of it: a sealed envelope like any other, and not
+    // that it belongs to a group.
+    for (final p in [b, c]) {
+      final waiting = await p.queue();
+      expect(waiting, isNotEmpty);
+      expect(waiting.map((e) => e['type']).toSet(), {'sealed'}, reason: p.name);
+      expect(waiting.where((e) => e['groupId'] != null || e['senderAccountId'] != null), isEmpty);
+    }
+    await talk([b, c]);
+    for (final p in [b, c]) {
+      expect(p.state.services.groupCalls.current?.state, GroupCallState.ringing, reason: p.name);
+      expect(p.state.services.groupCalls.current!.name, 'Walks');
+      await p.state.services.groupCalls.accept();
+    }
+    await talk([a, b, c]);
+    Set<String> with_(Person p) => {
+          for (final m in p.state.services.groupCalls.current!.members)
+            if (m.state == GroupLinkState.connected) m.party.accountId,
+        };
+    expect(with_(a), {b.id, c.id});
+    expect(with_(b), {a.id, c.id});
+    expect(with_(c), {a.id, b.id});
+
+    // D knows B, and is not in the group. Knowing the call's id is not a way in.
+    await d.state.services.messaging.sendPayload(
+      b.name,
+      MessagePayload.callSignal(
+        CallSignal.forGroup(
+          GroupCallSignal(
+            callId: a.state.services.groupCalls.current!.id,
+            groupId: group,
+            action: GroupCallAction.join,
+          ),
+        ),
+      ),
+    );
+    await talk([a, b, c, d]);
+    expect(b.state.services.groupCalls.current!.members, hasLength(2));
+
+    await c.state.services.groupCalls.leave();
+    await talk([a, b, c]);
+    expect(with_(a), {b.id});
+    expect(c.microphones.single.closed, isTrue);
+    expect(a.microphones.single.isOpen, isTrue);
+    await a.state.services.groupCalls.leave();
+    await talk([a, b, c]);
+    expect(b.state.services.groupCalls.current!.isLive, isFalse);
+    expect(b.state.services.calls.history.single.isGroup, isTrue);
+    // None of it is a message in anybody's chat.
+    for (final p in [a, b, c]) {
+      expect(p.textsIn(group), ['shall we talk?'], reason: p.name);
+    }
+  }, skip: skip,);
+
+  test('a call to somebody with two devices is with the one that was picked up', () async {
+    final a = await Person.register('a.two.$run');
+    final phone = await Person.register('b.two.$run');
+    // Before anything is written: "I have no other device" is believed for
+    // ten minutes; see MessagingService.noOtherDevicesFor.
+    final tablet = await Person.signIn('b.two.$run');
+    await acquaint(a, phone);
+    final calls = a.state.services.calls;
+
+    await calls.place(CallParty(accountId: phone.id, username: phone.name));
+    expect(calls.failure, isNull);
+    await talk([phone, tablet]);
+    expect(phone.state.services.calls.current?.state, CallState.ringing);
+    expect(tablet.state.services.calls.current?.state, CallState.ringing);
+
+    await phone.state.services.calls.accept();
+    await talk([a, phone, tablet]);
+    a.connections.single.connect();
+    phone.connections.single.connect();
+    await talk([a, phone, tablet]);
+    expect(tablet.state.services.calls.current!.isLive, isFalse, reason: 'it stops ringing');
+    expect(tablet.state.services.calls.history, isEmpty, reason: 'and nobody missed anything');
+    expect(calls.current!.state, CallState.connected);
+    expect(calls.failure, isNull);
+
+    await phone.state.services.calls.hangUp();
+    await talk([a, phone, tablet]);
+    expect(calls.current!.isLive, isFalse);
+    expect(calls.failure, isNull);
   }, skip: skip,);
 
   test('where a call finds its relay is read as the server says it', () async {

@@ -1,3 +1,4 @@
+import '../services/group_call_service.dart';
 import '../core/sticker_controller.dart';
 import '../core/failure.dart';
 import '../services/wake_up.dart';
@@ -88,6 +89,9 @@ extension FailureText on Failure {
         FailureKind.callIdentityChanged => text.failureCallIdentityChanged(detail ?? ''),
         FailureKind.callWrongParty => text.failureCallWrongParty,
         FailureKind.callNotVerified => text.failureCallNotVerified(detail ?? ''),
+        FailureKind.groupCallTooMany => text.failureGroupCallTooMany(GroupCallService.maxPeople),
+        FailureKind.groupCallNobodyElse => text.failureGroupCallNobodyElse,
+        FailureKind.groupCallOver => text.failureGroupCallOver,
         FailureKind.phoneInvalid => text.failurePhoneInvalid,
         FailureKind.phoneSmsUnavailable => text.failurePhoneSmsUnavailable,
         FailureKind.phoneDiscoveryUnavailable => text.failurePhoneDiscoveryUnavailable,

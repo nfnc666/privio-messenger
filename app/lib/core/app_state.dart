@@ -991,6 +991,13 @@ class AppState extends ChangeNotifier {
       services.ice.clear();
       services.store.clear();
       try {
+        // A call that is up keeps the microphone open behind the lock screen.
+        // Nobody is told anything: there may be no time for it.
+        await services.forgetCalls(tell: false);
+      } on Object {
+        // Same as below.
+      }
+      try {
         await services.archive.clear();
       } on Object {
         // Nothing here may stop the rest of the wipe.
@@ -1120,6 +1127,11 @@ class AppState extends ChangeNotifier {
     }
 
     _conversations?.stop();
+    try {
+      await services.forgetCalls(tell: false);
+    } on Object {
+      // As below.
+    }
     services.api.useToken(null);
     services.messaging.identifyAs(null);
     services.ice.clear();
@@ -1196,6 +1208,11 @@ class AppState extends ChangeNotifier {
   /// drop it, so the next read builds a new one.
   Future<void> signOut() async {
     _conversations?.stop();
+    try {
+      await services.forgetCalls(tell: true);
+    } on Object {
+      // Leaving comes first.
+    }
     // Nothing somebody chose to attach outlives the account on this device.
     unawaited(forgetPickedFiles());
     // Before the session goes: clearing the push token needs the token that

@@ -365,6 +365,10 @@ failure mode of getting them wrong is the operating system killing the app.
 | V1 | Call with both apps open and in the foreground: audio both ways | — | | | | not run | |
 | V2 | Call while the callee's app is backgrounded but alive | Depends on the OS delivering the wake-up in time | | | | not run | |
 | V3 | Call to a closed app: **expected not to ring** — record what actually happens | Follow-up milestone, see above | | | | not run | |
+| V4 | Call in a group with three phones, all apps open: everybody hears everybody, and one leaving does not interrupt the other two | Voice only, at most six people | | | | not run | |
+| V5 | The same with one phone on mobile data and two on Wi-Fi | Needs a TURN relay on the server; without one, "not reached" beside that person is the expected result | | | | not run | |
+| V6 | Mute, speaker and the length of the call during a call in a group; note how warm the phone gets with four people or more | Every phone sends its sound once per other person | | | | not run | |
+| V7 | Call somebody who is signed in on two devices, and pick up on one: the other stops ringing and the call is still up **after a minute** | Both apps have to be open | | | | not run | |
 
 ## 11. Sign-off
 
@@ -394,8 +398,8 @@ scope that was not tested, and belong in the release notes as exactly that.
 | 7 App states | 7 | 0 | 0 | 0 | 7 |
 | 8 Connectivity | 6 | 0 | 0 | 0 | 6 |
 | 9 Push | 8 | 0 | 0 | 0 | 8 |
-| 10 Calls | 3 | 0 | 0 | 0 | 3 |
-| **Total** | **128** | **0** | **0** | **0** | **128** |
+| 10 Calls | 7 | 0 | 0 | 0 | 7 |
+| **Total** | **132** | **0** | **0** | **0** | **132** |
 
 The four sections between 6 and 7 were missing from this table until the timer
 rows were added — 34 rows of scope that the total silently left out. A summary

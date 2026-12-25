@@ -101,6 +101,17 @@ the answer, each ICE candidate, the hang-up — must come from the same account
 open on the answer; checking only the key would let one person's second device
 step into somebody else's call.
 
+A signal from **another device of the same account** is let go rather than
+taken for a substitution. A call goes to every device a person is signed in on,
+and what the others say about it — that nobody picked up there, that it was
+turned down there — is not about the call that is on. It used to be judged like
+a changed key: a call to somebody with two devices ended within forty-five
+seconds, with a false warning about their safety number. The device number is
+part of what the envelope's session is kept under, so naming another one is not
+a way round the check: a signal that claims the device the call is with still
+has to come with that device's key. A device that answers or turns down a call
+tells the person's own other devices, sealed, so that they stop ringing.
+
 A replayed offer with the same call id but a different certificate is refused
 rather than silently dropped as a duplicate.
 
@@ -133,6 +144,44 @@ A call refused before it rings never gets a call screen, so the reason is shown
 as a banner over whatever is open, and it stays until dismissed rather than
 timing out like a snackbar.
 
+## Calls in a group
+
+`app/lib/services/group_call_service.dart`. Voice only, **six people at most**,
+and no server in it: every device has a connection of its own to every other
+one, and each of them is a call between two as described above. Nothing mixes,
+forwards or holds the sound, so there is no key for a group and no server that
+would have to be kept from having it.
+
+What it takes from the calls between two, unchanged: the SDP policy on every
+description in both directions, `CallGuard` for who is at the far end, the
+strict-mode switch, and no calls at all through a proxy or Tor. What is new:
+
+| Rule | Why |
+| --- | --- |
+| Only members of the group ring or come in, and the list is asked for **afresh** each time somebody does | Knowing a call's id is not a way in, and somebody who was taken out of the group stays out |
+| Everybody a device is connected to is on its screen, with what was checked about them | There is nobody in the middle who could add a listener; a connection nobody can see does not exist |
+| Whoever fails a check is **not connected, and is named with the reason**; the call goes on with the others | Ending a call of six because one person has a new phone would teach people to ignore the reason |
+| Of two people, the one whose account id sorts first makes the offer | Two offers crossing would leave two half-made connections |
+| The device that came in is the only one that can take itself out | A second device that was never in the call has nothing to say about it |
+| Coming in from another own device closes the microphone on this one | One person, one microphone |
+| Signing out, deleting the account and the duress code end the call and drop the list | The microphone must not outlive the account |
+
+What a call in a group does **not** do:
+
+* **It does not hide addresses from the others.** Each of them learns the IP of
+  each other one, unless a TURN relay is used.
+* **It does not hide that it takes place.** The signals are sealed and name no
+  group, but several accounts sending each other a burst of small envelopes at
+  the same moment is a pattern the server can recognise.
+* **Blocking somebody does not keep them out of a group call.** Between the two
+  of them there is no connection. Both hear the others, and the others hear
+  both.
+* **Nobody is removed from a running call.** Taking somebody out of the group
+  keeps them from coming in again, and does not cut the connections they have.
+* **It does not carry a picture**, and does not take a seventh person. Both
+  would need a server that forwards media, and with it end-to-end keys for the
+  frames; that has not been designed.
+
 ## Tests
 
 | File | Holds |
@@ -140,10 +189,16 @@ timing out like a snackbar.
 | `test/sdp_policy_test.dart` | 18 tests: plain RTP, SDES, missing fingerprint, sha-1, md5, mismatched certificates, no media — each refused, and the valid shapes accepted |
 | `test/call_security_test.dart` | 25 tests: every refusal above driven through `CallService`, plus the padlock states and the strict-mode switch |
 | `test/call_security_test.dart` → "a relay with the label in its hands" | **The actual substitution**, with real libsignal: Alice writes to Bob (her key is pinned), then Mallory's sealed call offer is relabelled `account-alice`. It decrypts — and comes back as `PeerTrust.replaced`, and Bob's phone does not ring. Its control case shows a stranger can still call under their own name |
+| `test/group_call_test.dart` | Calls in a group between up to six devices with real libsignal: who comes in, who does not, what a refused person sees, one microphone, one retry, several devices of one person |
+| `test/group_call_screen_test.dart` | The screen above the navigator, the banner in the chat, a small phone in all five languages; and that the duress code, signing out and deleting the account close the microphone and drop the list, for both kinds of call |
+| `test/call_devices_test.dart` | A call to somebody with two devices stays with the one that was picked up |
+| `test/e2e/real_server_test.dart` | The same against the real server: three people in a group call, somebody outside it who knows its id, and a call to two devices |
 | `test/call_test.dart` | The call machinery, now driving the real SDP policy: the fake peer emits fingerprinted descriptions, and the identity is threaded exactly as the app threads it |
 
 The guard was checked by removing it: deleting the `PeerTrust.replaced` branch
-in `CallGuard.admit` turns the substitution test and two others red.
+in `CallGuard.admit` turns the substitution test and two others red. For the
+calls in a group and the rule about other devices, forty-three rules were
+broken one at a time, and each turned a test red.
 
 ## What this does not cover
 
@@ -157,8 +212,9 @@ in `CallGuard.admit` turns the substitution test and two others red.
   screen and the strict-mode switch are what turn it into something checked.
 * **A compromised device.** Everything here is about the network and the server.
   It says nothing about a phone somebody else is holding.
-* **Group calls.** Privio has none. When it gets them, the guarantee above is
-  pairwise and does not extend to a mixer by itself.
+* **Larger group calls and video in groups.** What there is, and where it
+  ends, is under "Calls in a group". The guarantee is pairwise and would not
+  extend to a server that forwards media by itself.
 * **Not yet confirmed on real hardware.** The rules above are held by automated
   tests against a stand-in media peer. That a real libwebrtc build negotiates
   exactly these descriptions on a real network is not something this repository

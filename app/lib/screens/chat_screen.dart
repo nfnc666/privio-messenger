@@ -1766,8 +1766,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   icon: const Icon(Icons.link_rounded),
                   tooltip: text.chatInviteLink,
                 ),
-              // Groups have no call yet: a group call is a different piece of
-              // machinery, not the same one with more people in it.
+              // Voice only, and offered in a group too large for it as well:
+              // the answer there says why, which a missing button does not.
+              if (widget.isGroup)
+                IconButton(
+                  onPressed: () => unawaited(state.services.groupCalls.start(widget.accountId)),
+                  icon: const Icon(Icons.call_outlined),
+                  tooltip: text.groupCallStart,
+                ),
               if (!widget.isGroup && !_isSaved(state)) ...[
                 IconButton(
                   onPressed: () => unawaited(_call(state, CallMedia.video)),
@@ -2010,6 +2016,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 _HeldBanner(
                   name: widget.title,
                   onOpen: () => unawaited(_openSafetyNumber()),
+                ),
+              if (widget.isGroup)
+                ListenableBuilder(
+                  listenable: state.services.groupCalls,
+                  builder: (context, _) {
+                    final others = state.services.groupCalls.othersInCall(widget.accountId);
+                    return Reveal(
+                      visible: others > 0,
+                      child: _GroupCallBanner(
+                        others: others,
+                        onJoin: () =>
+                            unawaited(state.services.groupCalls.join(widget.accountId)),
+                      ),
+                    );
+                  },
                 ),
               // Somebody who is not a contact wrote, and nobody has answered.
               // Says what they have and have not been told, and offers the two
@@ -2677,6 +2698,38 @@ class _RequestBanner extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A call is on in this group, and this device is not in it.
+class _GroupCallBanner extends StatelessWidget {
+  const _GroupCallBanner({required this.others, required this.onJoin});
+
+  final int others;
+  final VoidCallback onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppText.of(context);
+    return Container(
+      key: const Key('chat-group-call'),
+      width: double.infinity,
+      color: context.accents.surface,
+      padding: const EdgeInsets.symmetric(
+        horizontal: PrivioSpacing.gutter,
+        vertical: PrivioSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.call_rounded, size: 18, color: context.accents.accent),
+          const SizedBox(width: PrivioSpacing.md),
+          Expanded(
+            child: Text(text.groupCallOn(others), style: Theme.of(context).textTheme.bodySmall),
+          ),
+          TextButton(onPressed: onJoin, child: Text(text.groupCallJoin)),
         ],
       ),
     );

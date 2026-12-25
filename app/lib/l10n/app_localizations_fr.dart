@@ -2633,6 +2633,64 @@ class AppTextFr extends AppText {
   String get callConnecting => 'Connexion…';
 
   @override
+  String get groupCallStart => 'Appel vocal avec le groupe';
+
+  @override
+  String get groupCallIncoming => 'Appel de groupe';
+
+  @override
+  String get groupCallWaiting => 'En attente des autres …';
+
+  @override
+  String get groupCallJoin => 'Rejoindre';
+
+  @override
+  String groupCallOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Un appel est en cours, avec $count personnes',
+      one: 'Un appel est en cours, avec 1 personne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupCallNotReached => 'Non connecté';
+
+  @override
+  String groupCallKeyChanged(String who) {
+    return '$who n’est pas en ligne avec vous : le numéro de sécurité n’est pas celui que Privio avait. Comparez-le par un autre canal. L’appel continue sans cette personne.';
+  }
+
+  @override
+  String groupCallNotVerified(String who) {
+    return '$who n’est pas en ligne avec vous : vous ne parlez qu’aux personnes dont vous avez confirmé le numéro de sécurité, et celui-ci ne l’est pas sur cet appareil.';
+  }
+
+  @override
+  String groupCallNotEncrypted(String who) {
+    return '$who n’est pas en ligne avec vous : son appareil a demandé une connexion que Privio ne peut pas chiffrer.';
+  }
+
+  @override
+  String groupCallNotProven(String who) {
+    return '$who n’est pas en ligne avec vous : rien dans la négociation ne prouvait que son appareil était à l’autre bout.';
+  }
+
+  @override
+  String failureGroupCallTooMany(int count) {
+    return 'Les appels de groupe fonctionnent jusqu’à $count personnes, car chaque téléphone est relié directement à tous les autres. Ce groupe en compte plus.';
+  }
+
+  @override
+  String get failureGroupCallNobodyElse =>
+      'Il n’y a personne d’autre dans ce groupe.';
+
+  @override
+  String get failureGroupCallOver => 'L’appel est terminé.';
+
+  @override
   String get callEnded => 'Appel terminé';
 
   @override

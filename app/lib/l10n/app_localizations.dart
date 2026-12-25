@@ -4495,6 +4495,84 @@ abstract class AppText {
   /// **'Connecting…'**
   String get callConnecting;
 
+  /// No description provided for @groupCallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call with the group'**
+  String get groupCallStart;
+
+  /// No description provided for @groupCallIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Group call'**
+  String get groupCallIncoming;
+
+  /// No description provided for @groupCallWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the others …'**
+  String get groupCallWaiting;
+
+  /// No description provided for @groupCallJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get groupCallJoin;
+
+  /// No description provided for @groupCallOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{A call is on, 1 person in it} other{A call is on, {count} people in it}}'**
+  String groupCallOn(int count);
+
+  /// No description provided for @groupCallNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get groupCallNotReached;
+
+  /// No description provided for @groupCallKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} is not connected: the security number is not the one Privio had. Compare it with them on another channel. The call goes on without them.'**
+  String groupCallKeyChanged(String who);
+
+  /// No description provided for @groupCallNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} is not connected: you only take calls with people whose security number you have confirmed, and this one is not confirmed on this device.'**
+  String groupCallNotVerified(String who);
+
+  /// No description provided for @groupCallNotEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} is not connected: their device asked for a connection Privio cannot encrypt.'**
+  String groupCallNotEncrypted(String who);
+
+  /// No description provided for @groupCallNotProven.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} is not connected: nothing in the setup proved that it was their device at the other end.'**
+  String groupCallNotProven(String who);
+
+  /// No description provided for @failureGroupCallTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Group calls work with up to {count} people, because every phone is connected directly to every other. This group has more.'**
+  String failureGroupCallTooMany(int count);
+
+  /// No description provided for @failureGroupCallNobodyElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else is in this group.'**
+  String get failureGroupCallNobodyElse;
+
+  /// No description provided for @failureGroupCallOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The call is over.'**
+  String get failureGroupCallOver;
+
   /// No description provided for @callEnded.
   ///
   /// In en, this message translates to:

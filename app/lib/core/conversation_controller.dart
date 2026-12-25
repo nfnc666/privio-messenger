@@ -3802,6 +3802,18 @@ class ConversationController extends ChangeNotifier {
     // A call signal is machinery too, and the most time-critical of it: an
     // offer that sits in the queue is a phone that never rings.
     final call = incoming.payload.call;
+    final groupCall = call?.group;
+    if (groupCall != null) {
+      await _services.groupCalls.handle(
+        incoming.senderAccountId,
+        groupCall,
+        sentAt: incoming.receivedAt,
+        senderIdentityKey: incoming.senderIdentityKey,
+        senderTrust: incoming.senderTrust,
+        senderDeviceIndex: incoming.senderDeviceIndex,
+      );
+      return;
+    }
     if (call != null) {
       await _services.calls.handleSignal(
         incoming.senderAccountId,
@@ -4042,6 +4054,16 @@ class ConversationController extends ChangeNotifier {
     // once. It has been viewed; it must not be openable here as well.
     if (payload.isReceipt && payload.receiptKind == MessagePayload.openedReceipt) {
       _applyOpenedElsewhere(sync.conversationId, payload.receiptIds ?? const []);
+      return;
+    }
+    // A call picked up, or turned down, on another of this account's devices:
+    // this one can stop ringing.
+    final call = payload.call;
+    if (call != null) {
+      final inGroup = call.group;
+      await (inGroup == null
+          ? _services.calls.handledElsewhere(call)
+          : _services.groupCalls.handledElsewhere(inGroup));
       return;
     }
     // The rest of it does not become a bubble, whichever device it came from.

@@ -122,6 +122,7 @@ class CallRecord {
     required this.at,
     required this.duration,
     required this.ending,
+    this.isGroup = false,
   });
 
   factory CallRecord.fromJson(Map<String, dynamic> json) => CallRecord(
@@ -133,6 +134,7 @@ class CallRecord {
         at: DateTime.fromMillisecondsSinceEpoch(json['t'] as int? ?? 0),
         duration: Duration(seconds: json['s'] as int? ?? 0),
         ending: CallEnding.parse(json['e'] as String?) ?? CallEnding.hungUp,
+        isGroup: json['g'] == true,
       );
 
   final String id;
@@ -145,6 +147,9 @@ class CallRecord {
   /// Zero for a call that never connected.
   final Duration duration;
   final CallEnding ending;
+
+  /// A group call. [accountId] is then the group's id and [username] its name.
+  final bool isGroup;
 
   /// True when the two were actually connected at some point.
   bool get wasAnswered => duration > Duration.zero;
@@ -163,5 +168,6 @@ class CallRecord {
         't': at.millisecondsSinceEpoch,
         's': duration.inSeconds,
         'e': ending.name,
+        if (isGroup) 'g': true,
       };
 }

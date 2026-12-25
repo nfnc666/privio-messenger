@@ -2638,6 +2638,64 @@ class AppTextIt extends AppText {
   String get callConnecting => 'Connessione…';
 
   @override
+  String get groupCallStart => 'Chiamata vocale con il gruppo';
+
+  @override
+  String get groupCallIncoming => 'Chiamata di gruppo';
+
+  @override
+  String get groupCallWaiting => 'In attesa degli altri …';
+
+  @override
+  String get groupCallJoin => 'Partecipa';
+
+  @override
+  String groupCallOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'È in corso una chiamata, con $count persone',
+      one: 'È in corso una chiamata, con 1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupCallNotReached => 'Non connesso';
+
+  @override
+  String groupCallKeyChanged(String who) {
+    return '$who non è in collegamento: il numero di sicurezza non è quello che Privio aveva. Confrontatelo per un’altra via. La chiamata continua senza questa persona.';
+  }
+
+  @override
+  String groupCallNotVerified(String who) {
+    return '$who non è in collegamento: parli solo con persone di cui hai confermato il numero di sicurezza, e questo non è confermato su questo dispositivo.';
+  }
+
+  @override
+  String groupCallNotEncrypted(String who) {
+    return '$who non è in collegamento: il suo dispositivo ha chiesto una connessione che Privio non può cifrare.';
+  }
+
+  @override
+  String groupCallNotProven(String who) {
+    return '$who non è in collegamento: nella negoziazione non era dimostrato che dall’altra parte ci fosse il suo dispositivo.';
+  }
+
+  @override
+  String failureGroupCallTooMany(int count) {
+    return 'Le chiamate di gruppo funzionano con un massimo di $count persone, perché ogni telefono è collegato direttamente a tutti gli altri. Questo gruppo ne ha di più.';
+  }
+
+  @override
+  String get failureGroupCallNobodyElse =>
+      'Non c’è nessun altro in questo gruppo.';
+
+  @override
+  String get failureGroupCallOver => 'La chiamata è terminata.';
+
+  @override
   String get callEnded => 'Chiamata terminata';
 
   @override

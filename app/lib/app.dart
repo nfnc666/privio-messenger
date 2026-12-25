@@ -12,6 +12,7 @@ import 'screens/activation_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/calculator_screen.dart';
 import 'screens/call_screen.dart';
+import 'screens/group_call_screen.dart';
 import 'screens/nav_shell.dart';
 import 'screens/pin_screen.dart';
 import 'screens/sticker_pack_screen.dart';
@@ -341,15 +342,25 @@ class _CallOverlay extends StatelessWidget {
     if (state.stage != AppStage.ready) return child;
 
     return ListenableBuilder(
-      listenable: state.services.calls,
+      listenable: Listenable.merge([state.services.calls, state.services.groupCalls]),
       builder: (context, under) {
         final calls = state.services.calls;
+        final groupCalls = state.services.groupCalls;
+        final groupCall = groupCalls.current;
+        if (groupCall != null && groupCall.isLive) {
+          return Stack(
+            children: [
+              under!,
+              Positioned.fill(child: GroupCallScreen(call: groupCall)),
+            ],
+          );
+        }
         final call = calls.current;
         if (call == null || !call.isLive) {
           // A call refused on security grounds never gets a call screen — it
           // is turned away before the phone rings. The reason still has to
           // reach the person, so it goes here, over whatever is open.
-          final failure = calls.failure;
+          final failure = calls.failure ?? groupCalls.failure;
           if (failure == null) return under!;
           return Stack(
             children: [
@@ -361,7 +372,10 @@ class _CallOverlay extends StatelessWidget {
                 child: SafeArea(
                   child: _CallRefusedBanner(
                     message: failure.words(AppText.of(context)),
-                    onDismiss: calls.clearFailure,
+                    onDismiss: () {
+                      calls.clearFailure();
+                      groupCalls.clearFailure();
+                    },
                   ),
                 ),
               ),
@@ -498,8 +512,14 @@ class _CallRefusedBanner extends StatelessWidget {
               const SizedBox(width: PrivioSpacing.sm),
               IconButton(
                 onPressed: onDismiss,
-                icon: const Icon(Icons.close_rounded, size: 18),
-                tooltip: AppText.of(context).commonClose,
+                // A label rather than a tooltip: this sits above the navigator,
+                // where there is no overlay for a tooltip to appear in, and
+                // asking for one broke the whole banner.
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  semanticLabel: AppText.of(context).commonClose,
+                ),
               ),
             ],
           ),

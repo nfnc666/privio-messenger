@@ -2613,6 +2613,63 @@ class AppTextEn extends AppText {
   String get callConnecting => 'Connecting…';
 
   @override
+  String get groupCallStart => 'Voice call with the group';
+
+  @override
+  String get groupCallIncoming => 'Group call';
+
+  @override
+  String get groupCallWaiting => 'Waiting for the others …';
+
+  @override
+  String get groupCallJoin => 'Join';
+
+  @override
+  String groupCallOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A call is on, $count people in it',
+      one: 'A call is on, 1 person in it',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupCallNotReached => 'Not connected';
+
+  @override
+  String groupCallKeyChanged(String who) {
+    return '$who is not connected: the security number is not the one Privio had. Compare it with them on another channel. The call goes on without them.';
+  }
+
+  @override
+  String groupCallNotVerified(String who) {
+    return '$who is not connected: you only take calls with people whose security number you have confirmed, and this one is not confirmed on this device.';
+  }
+
+  @override
+  String groupCallNotEncrypted(String who) {
+    return '$who is not connected: their device asked for a connection Privio cannot encrypt.';
+  }
+
+  @override
+  String groupCallNotProven(String who) {
+    return '$who is not connected: nothing in the setup proved that it was their device at the other end.';
+  }
+
+  @override
+  String failureGroupCallTooMany(int count) {
+    return 'Group calls work with up to $count people, because every phone is connected directly to every other. This group has more.';
+  }
+
+  @override
+  String get failureGroupCallNobodyElse => 'Nobody else is in this group.';
+
+  @override
+  String get failureGroupCallOver => 'The call is over.';
+
+  @override
   String get callEnded => 'Call ended';
 
   @override

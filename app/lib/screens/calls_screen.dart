@@ -117,7 +117,9 @@ class _History extends StatelessWidget {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: PrivioColors.surface,
-            child: Text(record.username.characters.first.toUpperCase()),
+            child: record.isGroup
+                ? const Icon(Icons.group_rounded, size: 20, color: PrivioColors.textPrimary)
+                : Text(record.username.characters.first.toUpperCase()),
           ),
           title: Text(
             record.username,
@@ -133,9 +135,11 @@ class _History extends StatelessWidget {
           trailing: IconButton(
             icon: Icon(Icons.call_outlined, color: context.accents.accent),
             tooltip: AppText.of(context).callsCallSomeone(record.username),
-            onPressed: () => calls.place(
-              CallParty(accountId: record.accountId, username: record.username),
-            ),
+            onPressed: () => record.isGroup
+                ? PrivioScope.of(context).services.groupCalls.start(record.accountId)
+                : calls.place(
+                    CallParty(accountId: record.accountId, username: record.username),
+                  ),
           ),
         );
       },

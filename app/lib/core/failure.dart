@@ -132,6 +132,13 @@ enum FailureKind {
   /// Strict mode. Carries [Failure.detail]: who, by username.
   callNotVerified,
 
+  // Calls in a group.
+  groupCallTooMany,
+  groupCallNobodyElse,
+
+  /// Whoever was in it had left by the time this device came in.
+  groupCallOver,
+
   // An optional phone number, and finding contacts by one.
   //
   // The number is never an identity here: none of these is a sign-in failure,
