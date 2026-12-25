@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyBaseLogger, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { authenticator } from 'otplib';
 import { canStoreSecrets, openSecret, sealSecret } from '../services/totp.js';
@@ -17,6 +17,7 @@ import {
   revokeSession,
 } from '../services/sessions.js';
 import { announceRevocation } from '../services/revocation.js';
+import { wakeKeyHolders } from '../services/key_requests.js';
 import type { DeliveryBus } from '../services/bus.js';
 import { hashSecret, verifySecret } from '../util/crypto.js';
 import { ApiError } from '../util/errors.js';
@@ -159,6 +160,23 @@ async function clearStatus(accountId: string) {
 
 const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsync => async (app) => {
   /**
+   * After an account has been destroyed. Never fails: by now it is gone, and
+   * an answer that says otherwise would be wrong, and under duress visible.
+   */
+  const finishErasure = async (erasure: accounts.Erasure, log: FastifyBaseLogger) => {
+    // As after an ordinary leave: somebody still in the channel makes the key
+    // the next post is sealed with.
+    await Promise.all(
+      erasure.channelsLeft.map((id) =>
+        wakeKeyHolders(bus, 'channel', id, '00000000-0000-0000-0000-000000000000').catch(() => {}),
+      ),
+    );
+    if (erasure.unfinished.length > 0) {
+      log.error({ steps: erasure.unfinished }, 'an erased account is still named somewhere');
+    }
+  };
+
+  /**
    * Whether a username can still be had, before somebody types a password.
    *
    * It exists because the alternative is worse: without it the only way to
@@ -271,8 +289,9 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
     if (isLocked(body.username)) {
       if (account && (await accounts.matchesDuressCode(account, body.password))) {
         const open = await liveSessionsFor(account.id);
-        await accounts.wipeAccount(account.id, storage);
+        const erasure = await accounts.wipeAccount(account.id, storage);
         await announceRevocation(bus, open, request.log);
+        await finishErasure(erasure, request.log);
       } else if (!account) {
         await verifySecret(await DUMMY_HASH_PROMISE, body.password);
       }
@@ -297,8 +316,9 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
         // socket. A duress wipe that left a signed-in device receiving is not
         // a wipe.
         const open = await liveSessionsFor(account.id);
-        await accounts.wipeAccount(account.id, storage);
+        const erasure = await accounts.wipeAccount(account.id, storage);
         await announceRevocation(bus, open, request.log);
+        await finishErasure(erasure, request.log);
       }
       throw ApiError.unauthorized('invalid_credentials', 'Username or password is incorrect');
     }
@@ -537,8 +557,9 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
         throw ApiError.unauthorized('invalid_credentials', 'That code is not right');
       }
       const open = await liveSessionsFor(accountId);
-      await accounts.wipeAccount(accountId, storage);
+      const erasure = await accounts.wipeAccount(accountId, storage);
       await announceRevocation(bus, open, request.log);
+      await finishErasure(erasure, request.log);
       return { wiped: true };
     },
   );
@@ -770,8 +791,9 @@ const accountRoutes = (storage: BlobStorage, bus: DeliveryBus): FastifyPluginAsy
     // Same order and the same reason: the rows that name the sockets are about
     // to be gone, so they are read first and the sockets closed afterwards.
     const open = await liveSessionsFor(accountId);
-    await accounts.deleteAccount(accountId, storage);
+    const erasure = await accounts.deleteAccount(accountId, storage);
     await announceRevocation(bus, open, request.log);
+    await finishErasure(erasure, request.log);
     return { deleted: true };
   });
 };

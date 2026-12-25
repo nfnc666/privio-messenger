@@ -3060,7 +3060,7 @@ class AppTextEs extends AppText {
 
   @override
   String get duressWhatItDoesNotDo =>
-      'Lo que no hace: el nombre de la cuenta sigue ocupado, así que nadie puede reclamarlo después, y no alcanza otro dispositivo que ya tenga la sesión iniciada en otro sitio. Quien mire ve el intento rechazado exactamente igual que una contraseña o un PIN mal escritos.';
+      'Lo que no hace: el nombre de la cuenta sigue ocupado, así que nadie puede reclamarlo después, ni siquiera tú, y no alcanza otro dispositivo que ya tenga la sesión iniciada en otro sitio. Quien mire ve el intento rechazado exactamente igual que una contraseña o un PIN mal escritos.';
 
   @override
   String get disguiseIntro =>
@@ -5463,7 +5463,7 @@ class AppTextEs extends AppText {
 
   @override
   String get selfDestructBody =>
-      'Cinco códigos erróneos seguidos en este bloqueo destruyen la cuenta: cada mensaje, contacto, clave y copia de seguridad, en este dispositivo y en el servidor. No hay vuelta atrás ni se pregunta antes. Un código correcto reinicia la cuenta.';
+      'Cinco códigos erróneos seguidos en este bloqueo destruyen la cuenta: cada mensaje, contacto, clave y copia de seguridad, en este dispositivo y en el servidor. No hay vuelta atrás ni se pregunta antes: después nadie vuelve a entrar, ni siquiera tú con tu contraseña, y el nombre sigue ocupado. Un código correcto reinicia la cuenta.';
 
   @override
   String get selfDestructNotWithDisguise =>

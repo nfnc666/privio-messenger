@@ -24,13 +24,20 @@ Exactly what the duress code does, by the same code path
 
 1. **This device, unconditionally and first.** History, keys, sessions, the
    security log, the stored code itself. With no network this still happens.
-2. **The server, best effort.** Queued messages, devices, contacts, group
-   memberships, the backup, uploaded media, two-factor, the status.
+2. **The server, best effort.** Everything it holds about the account:
+   devices and queued messages, contacts, groups and channels, the backup,
+   uploaded media and sticker packs, the link to a phone number, the block
+   list, the display name, status and settings. And the password: nobody signs
+   in to it afterwards, with the right one either.
 3. **Quietly.** The screen shows one more wrong code. The next entry leads to
    the welcome screen, where a fresh install starts.
 
-What it does not do, as with a duress wipe: the username stays taken, so
-nobody can register it afterwards and be mistaken for its owner.
+What stays, as with a duress wipe: the username, so that nobody can register
+it afterwards and be mistaken for its owner. Not the owner either.
+
+Until December 2026 the account was only emptied. The right password went on
+working, the display name and the phone number link stayed, and for an account
+with a sticker pack of its own the server failed and removed nothing.
 
 ## How the count works
 
@@ -74,7 +81,7 @@ Turning the screen lock off turns this off too.
 | | |
 | --- | --- |
 | Implemented | Server route and migration, app setting, counter, lock-screen warning, five languages |
-| Tested automatically | `app/test/self_destruct_test.dart` (10), `server/test/self_destruct.test.ts` (7). Each rule was broken once and its test went red: fourteen of fourteen |
+| Tested automatically | `app/test/e2e` runs it against the real server. `server/test/erasure.test.ts` reads every table that names an account out of the schema and finds none left. `app/test/self_destruct_test.dart` (10), `server/test/self_destruct.test.ts` (7). Each rule was broken once and its test went red: fourteen of fourteen |
 | Confirmed on a real device | **Not yet.** In particular: that the count survives the app being killed on iOS, and that the keystore entry is still readable while the phone is locked |
 
 ## Before turning it on

@@ -5248,7 +5248,7 @@ abstract class AppText {
   /// No description provided for @duressWhatItDoesNotDo.
   ///
   /// In en, this message translates to:
-  /// **'What it does not do: the account name stays taken, so nobody can claim it afterwards, and it cannot reach a different device that is already signed in somewhere else. Anyone watching sees the attempt refused exactly as a mistyped password or PIN is refused.'**
+  /// **'What it does not do: the account name stays taken, so nobody can claim it afterwards, not even you, and it cannot reach a different device that is already signed in somewhere else. Anyone watching sees the attempt refused exactly as a mistyped password or PIN is refused.'**
   String get duressWhatItDoesNotDo;
 
   /// No description provided for @disguiseIntro.
@@ -9244,7 +9244,7 @@ abstract class AppText {
   /// No description provided for @selfDestructBody.
   ///
   /// In en, this message translates to:
-  /// **'Five wrong codes in a row at this lock screen destroy the account: every message, contact, key and backup, on this device and on the server. There is no way back and nothing asks first. A right code starts the count again.'**
+  /// **'Five wrong codes in a row at this lock screen destroy the account: every message, contact, key and backup, on this device and on the server. There is no way back and nothing asks first: afterwards nobody signs in to it any more, not even you with your password, and the name stays taken. A right code starts the count again.'**
   String get selfDestructBody;
 
   /// No description provided for @selfDestructNotWithDisguise.

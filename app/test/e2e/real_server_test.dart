@@ -5,14 +5,18 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:privio/core/api_client.dart';
 import 'package:privio/core/app_state.dart';
+import 'package:privio/core/passcode.dart';
 import 'package:privio/core/privio_services.dart';
 import 'package:privio/core/secure_store.dart';
 import 'package:privio/crypto/crypto_storage.dart';
 import 'package:privio/crypto/privio_crypto.dart';
 import 'package:privio/crypto/sealed_sender.dart';
 import 'package:privio/data/message_store.dart';
+import 'package:privio/media/photo.dart';
+import 'package:privio/models/models.dart';
 import 'package:privio/services/backup_service.dart';
 import 'package:privio/services/channel_service.dart';
 import 'package:privio/services/messaging_service.dart';
@@ -264,4 +268,108 @@ void main() {
     await a.state.conversations.addContact(b.name);
     expect((await b.state.services.api.lookup(a.name))['displayName'], 'Name of ${a.name}');
   }, skip: skip,);
+
+  group('pictures', () {
+    Future<PreparedPhoto> photo(int shade) async => (await PhotoImage.prepare(_picture(shade)))!;
+
+    Message only(Person p, String conversationId) => p.store
+        .conversationWith(conversationId)!
+        .messages
+        .lastWhere((m) => !m.isMine && m.attachment != null);
+
+    test('sent to one person, and to a group, and opened there', () async {
+      final a = await Person.register('a.photo.$run');
+      final b = await Person.register('b.photo.$run');
+      await acquaint(a, b);
+
+      final direct = await photo(40);
+      await a.state.conversations.sendPhotos(b.id, [direct], caption: 'look');
+      await settle();
+      await settle();
+      await b.look();
+      final received = only(b, a.id);
+      expect(received.body, 'look');
+      expect(await b.state.conversations.attachmentBytes(received.attachment!), direct.bytes);
+
+      final group = (await a.state.conversations.createGroup('Pictures', [b.id]))!;
+      await b.look();
+      final shared = await photo(90);
+      await a.state.conversations.sendPhotos(group, [shared]);
+      await settle();
+      await settle();
+      await b.look();
+      expect(
+        await b.state.conversations.attachmentBytes(only(b, group).attachment!),
+        shared.bytes,
+      );
+    }, skip: skip,);
+
+    test('to be viewed once: opened once, and gone', () async {
+      final a = await Person.register('a.once.$run');
+      final b = await Person.register('b.once.$run');
+      await acquaint(a, b);
+      final prepared = await photo(120);
+      await a.state.conversations
+          .sendPhotos(b.id, [prepared], viewOnce: true, olderBuildsText: 'A photo to view once');
+      await settle();
+      await settle();
+      await b.look();
+      final received = only(b, a.id);
+      expect(received.canOpenOnce, isTrue);
+      expect(await b.state.conversations.openViewOnce(a.id, received.id), prepared.bytes);
+      expect(await b.state.conversations.openViewOnce(a.id, received.id), isNull);
+    }, skip: skip,);
+  });
+
+  test('five wrong codes: the account is gone from the server too', () async {
+    final a = await Person.register('a.wipe.$run');
+    final b = await Person.register('b.wipe.$run');
+    await acquaint(a, b);
+    await a.state.setScreenLock('1234', PasscodeKind.digits4);
+    expect(
+      await a.state.setSelfDestruct(armed: true, password: 'wrong-password-here'),
+      isNotNull,
+      reason: 'arming takes the account password',
+    );
+    expect(await a.state.setSelfDestruct(armed: true, password: 'correct-horse-battery'), isNull);
+    a.state.lock();
+    for (var i = 0; i < AppState.selfDestructLimit; i++) {
+      expect(await a.state.unlockWithPasscode('0000'), isFalse);
+    }
+    await settle();
+    await settle();
+    final login = await http.post(
+      Uri.parse('$_url/v1/sessions'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({
+        'username': a.name,
+        'password': 'correct-horse-battery',
+        'device': await b.state.services.crypto
+            .buildRegistration(name: 'Another phone', platform: 'ios'),
+      }),
+    );
+    expect(login.statusCode, 401, reason: login.body);
+  }, skip: skip,);
+
+  test('where a call finds its relay is read as the server says it', () async {
+    final a = await Person.register('a.call.$run');
+    final ice = await a.state.services.ice.ensure();
+    // None on a server that names none; with ICE_SERVERS set, each with the
+    // credentials the server signed.
+    final expected = Platform.environment['PRIVIO_E2E_ICE'];
+    if (expected == null) {
+      expect(ice.servers, isEmpty);
+    } else {
+      expect([for (final s in ice.servers) s['urls']].join(), contains(expected));
+      expect(ice.servers.first['username'], isNotEmpty);
+      expect(ice.servers.first['credential'], isNotEmpty);
+    }
+  }, skip: skip,);
+}
+
+/// A picture large enough to be one, in a shade of its own.
+Uint8List _picture(int shade) {
+  final image = img.Image(width: 64, height: 48);
+  img.fill(image, color: img.ColorRgb8(shade, 80, 160));
+  return Uint8List.fromList(img.encodeJpg(image));
 }

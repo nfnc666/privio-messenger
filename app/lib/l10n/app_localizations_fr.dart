@@ -3065,7 +3065,7 @@ class AppTextFr extends AppText {
 
   @override
   String get duressWhatItDoesNotDo =>
-      'Ce qu\'il ne fait pas : le nom du compte reste pris, personne ne peut le réclamer ensuite, et il n\'atteint pas un autre appareil déjà connecté ailleurs. Quiconque regarde voit la tentative refusée exactement comme un mot de passe ou un code mal saisi.';
+      'Ce qu\'il ne fait pas : le nom du compte reste pris, personne ne peut le réclamer ensuite, pas même vous, et il n\'atteint pas un autre appareil déjà connecté ailleurs. Quiconque regarde voit la tentative refusée exactement comme un mot de passe ou un code mal saisi.';
 
   @override
   String get disguiseIntro =>
@@ -5475,7 +5475,7 @@ class AppTextFr extends AppText {
 
   @override
   String get selfDestructBody =>
-      'Cinq codes erronés de suite sur cet écran de verrouillage détruisent le compte : chaque message, contact, clé et sauvegarde, sur cet appareil et sur le serveur. Aucun retour possible, aucune confirmation. Un code correct remet le compteur à zéro.';
+      'Cinq codes erronés de suite sur cet écran de verrouillage détruisent le compte : chaque message, contact, clé et sauvegarde, sur cet appareil et sur le serveur. Aucun retour possible, aucune confirmation : ensuite plus personne ne s\'y connecte, pas même vous avec votre mot de passe, et le nom reste pris. Un code correct remet le compteur à zéro.';
 
   @override
   String get selfDestructNotWithDisguise =>

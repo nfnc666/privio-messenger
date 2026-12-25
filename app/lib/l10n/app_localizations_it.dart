@@ -3067,7 +3067,7 @@ class AppTextIt extends AppText {
 
   @override
   String get duressWhatItDoesNotDo =>
-      'Quello che non fa: il nome dell\'account resta occupato, quindi nessuno può rivendicarlo dopo, e non raggiunge un altro dispositivo già connesso altrove. Chi guarda vede il tentativo rifiutato esattamente come una password o un PIN sbagliati.';
+      'Quello che non fa: il nome dell\'account resta occupato, quindi nessuno può rivendicarlo dopo, nemmeno tu, e non raggiunge un altro dispositivo già connesso altrove. Chi guarda vede il tentativo rifiutato esattamente come una password o un PIN sbagliati.';
 
   @override
   String get disguiseIntro =>
@@ -5482,7 +5482,7 @@ class AppTextIt extends AppText {
 
   @override
   String get selfDestructBody =>
-      'Cinque codici errati di fila su questo blocco distruggono l\'account: ogni messaggio, contatto, chiave e backup, su questo dispositivo e sul server. Non si torna indietro e nulla chiede conferma. Un codice corretto azzera il conteggio.';
+      'Cinque codici errati di fila su questo blocco distruggono l\'account: ogni messaggio, contatto, chiave e backup, su questo dispositivo e sul server. Non si torna indietro e nulla chiede conferma: dopo non vi accede più nessuno, nemmeno tu con la tua password, e il nome resta occupato. Un codice corretto azzera il conteggio.';
 
   @override
   String get selfDestructNotWithDisguise =>

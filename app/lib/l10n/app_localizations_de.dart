@@ -3056,7 +3056,7 @@ class AppTextDe extends AppText {
 
   @override
   String get duressWhatItDoesNotDo =>
-      'Was er nicht tut: Der Kontoname bleibt vergeben, niemand kann ihn danach beanspruchen, und er erreicht kein anderes Gerät, das anderswo schon angemeldet ist. Wer zusieht, sieht den Versuch genauso abgelehnt wie ein falsch getipptes Passwort oder eine falsche PIN.';
+      'Was er nicht tut: Der Kontoname bleibt vergeben, niemand kann ihn danach beanspruchen, auch du nicht, und er erreicht kein anderes Gerät, das anderswo schon angemeldet ist. Wer zusieht, sieht den Versuch genauso abgelehnt wie ein falsch getipptes Passwort oder eine falsche PIN.';
 
   @override
   String get disguiseIntro =>
@@ -5477,7 +5477,7 @@ class AppTextDe extends AppText {
 
   @override
   String get selfDestructBody =>
-      'Fünf falsche Codes in Folge an dieser Sperre zerstören das Konto: jede Nachricht, jeden Kontakt, jeden Schlüssel und die Sicherung, auf diesem Gerät und auf dem Server. Es gibt kein Zurück und keine Nachfrage. Ein richtiger Code setzt die Zählung zurück.';
+      'Fünf falsche Codes in Folge an dieser Sperre zerstören das Konto: jede Nachricht, jeden Kontakt, jeden Schlüssel und die Sicherung, auf diesem Gerät und auf dem Server. Es gibt kein Zurück und keine Nachfrage: Danach meldet sich dort niemand mehr an, auch du nicht mit deinem Passwort, und der Name bleibt vergeben. Ein richtiger Code setzt die Zählung zurück.';
 
   @override
   String get selfDestructNotWithDisguise =>

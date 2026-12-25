@@ -847,9 +847,18 @@ session already exists, which no honest deployment does — so it is exercised i
 somebody picked up while it was unlocked must not be able to end the account on
 it. It removes the devices — and with them the sessions, the prekeys and every
 queued envelope — the envelopes this account sent that have not been collected,
-the contacts in both directions, the group memberships, the backup and every
-media object the account uploaded. The row is then tombstoned and the username
-rewritten to `deleted.<id>`, which frees the old one for somebody else.
+the contacts in both directions, the block list, the group and channel
+memberships, the link to a phone number, the backup, every media object and
+sticker pack the account uploaded, and its display name, status and settings.
+What it wrote in a channel stays with the channel, without a name. The row is
+then tombstoned and the username rewritten to `deleted.<id>`, which frees the
+old one for somebody else.
+
+What stays is what belongs to somebody else: complaints about the account,
+other people's block lists, a channel's bans, a group or channel the account
+made and others still use, and the fact that a licence key was used.
+`server/test/erasure.test.ts` finds every reference to an account in the
+schema by itself and fails for one that is neither cleared nor on that list.
 
 "Deleted" means the bytes, not the row that named them. Attachments and the
 backup live as files in blob storage, and the retention sweeper finds expired
@@ -1403,10 +1412,10 @@ and the local identity going with it. Backgrounding the app used to do this.
 ## The duress code
 
 **It is a second password that destroys instead of opening.** Typed at sign-in,
-the server deletes the account's devices — which cascades to its sessions,
-prekeys and queued envelopes — along with contacts, group memberships, media
-and the backup, then answers `invalid_credentials`. Someone standing over the
-phone sees what a typo looks like.
+the server erases what deleting the account erases, replaces the password with
+one that nothing matches, and answers `invalid_credentials`. Someone standing
+over the phone sees what a typo looks like, and sees it again when they then
+try the right password. The username stays taken.
 
 **It cannot be the password.** The server refuses to store one that is, because
 an ordinary sign-in would then destroy the account.
