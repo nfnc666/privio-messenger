@@ -21,7 +21,8 @@ class ProxyController extends ChangeNotifier {
         _factory = factory ?? createProxyTransport,
         _torFactory = tor ?? EmbeddedTor.native;
 
-  static final instance = ProxyController();
+  /// The installation's one policy. Replaced only by tests.
+  static ProxyController instance = ProxyController();
   static const supported = !kIsWeb;
   static const storageKey = 'privio.network.proxy';
   static const _storage = FlutterSecureStorage();
@@ -45,8 +46,20 @@ class ProxyController extends ChangeNotifier {
   /// after the user chose something else does not take over again.
   int _torGeneration = 0;
 
+  /// Tor failing is ordinary on a phone: it was in a tunnel, or asleep, and
+  /// the system took the local port away. So it is started again without being
+  /// asked, soon at first and then less and less often.
+  static const Duration minimumTorRetry = Duration(seconds: 2);
+  static const Duration maximumTorRetry = Duration(minutes: 5);
+  Duration _torRetryIn = minimumTorRetry;
+  Timer? _torRetry;
+
   /// The built-in Tor client's state, [TorState.off] unless it is chosen.
   TorState get torState => _torState;
+
+  /// Called each time Tor has a circuit. What could not be fetched while
+  /// everything was refused is the listener's to fetch now. Set by [AppState].
+  void Function()? onTorReady;
   ProxyTransport? _transport;
   ProxyConfig? _config;
   bool _busy = false;
@@ -117,29 +130,45 @@ class ProxyController extends ChangeNotifier {
       config != null && config.tor && config.enabled ? _ClosedTransport() : _factory(config);
 
   /// Starts or stops the built-in Tor client to match [config].
-  void _followTor(ProxyConfig? config) {
+  void _followTor(ProxyConfig? config, {bool restart = false}) {
     final generation = ++_torGeneration;
+    _torRetry?.cancel();
+    _torRetry = null;
     final wanted = config != null && config.tor && config.enabled;
     if (!wanted) {
+      _torRetryIn = minimumTorRetry;
       if (_tor != null) unawaited(_stopTor());
       _setTorState(TorState.off);
       return;
     }
     _setTorState(TorState.connecting);
-    unawaited(_startTor(generation));
+    unawaited(_startTor(generation, restart: restart));
   }
 
-  Future<void> _startTor(int generation) async {
+  Future<void> _startTor(int generation, {required bool restart}) async {
     final tor = _tor ??= _torFactory();
     await _torFailures?.cancel();
+    if (generation != _torGeneration) return;
     _torFailures = tor.failures.listen((_) => _torFailed(generation));
     try {
+      if (restart) {
+        // A client that thinks it is running hands back the port it had,
+        // which is the one that stopped answering.
+        try {
+          await tor.stop();
+        } on Object {
+          // Already gone.
+        }
+        if (generation != _torGeneration) return;
+      }
       final port = await tor.start();
       if (generation != _torGeneration) return;
       final previous = _transport;
       _transport = _factory(ProxyConfig(host: '127.0.0.1', port: port, enabled: true));
       previous?.close();
+      _torRetryIn = minimumTorRetry;
       _setTorState(TorState.ready);
+      onTorReady?.call();
     } on Object {
       _torFailed(generation);
     }
@@ -153,18 +182,42 @@ class ProxyController extends ChangeNotifier {
     _transport = _ClosedTransport();
     previous?.close();
     _setTorState(TorState.failed);
+    _torRetry?.cancel();
+    _torRetry = Timer(_torRetryIn, _restartTor);
+    final next = _torRetryIn * 2;
+    _torRetryIn = next > maximumTorRetry ? maximumTorRetry : next;
   }
 
-  /// Tries again after [TorState.failed].
-  Future<void> retryTor() async {
+  void _restartTor() {
     final config = _config;
     if (config == null || !config.tor || !config.enabled) return;
-    _followTor(config);
+    _followTor(config, restart: true);
+  }
+
+  /// Tries again after [TorState.failed], now rather than at the next turn.
+  void retryTor() {
+    if (_torState != TorState.failed) return;
+    _torRetryIn = minimumTorRetry;
+    _restartTor();
+  }
+
+  /// The app is on screen again. Tor may have lost its local port while it was
+  /// not, and nothing says so until a connection is tried: ask, and start it
+  /// again if so. Refused in the meantime, as always.
+  Future<void> appResumed() async {
+    if (_torState == TorState.failed) return retryTor();
+    if (_torState != TorState.ready) return;
+    final generation = _torGeneration;
+    if (await _tor!.isListening()) return;
+    if (generation != _torGeneration || _torState != TorState.ready) return;
+    _torFailed(generation);
+    retryTor();
   }
 
   Future<void> _stopTor() async {
-    await _torFailures?.cancel();
+    final failures = _torFailures;
     _torFailures = null;
+    await failures?.cancel();
     try {
       await _tor?.stop();
     } on Object {

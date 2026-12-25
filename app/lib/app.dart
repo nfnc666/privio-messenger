@@ -6,6 +6,7 @@ import 'core/app_state.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/failure_text.dart';
 import 'models/channel.dart';
+import 'network/proxy_controller.dart';
 import 'screens/channel_feed_screen.dart';
 import 'screens/activation_screen.dart';
 import 'screens/auth_screen.dart';
@@ -70,6 +71,9 @@ class _PrivioAppState extends State<PrivioApp> with WidgetsBindingObserver {
     if (lifecycleState == AppLifecycleState.paused ||
         lifecycleState == AppLifecycleState.detached) {
       _state.lock();
+    }
+    if (lifecycleState == AppLifecycleState.resumed) {
+      unawaited(ProxyController.instance.appResumed());
     }
   }
 

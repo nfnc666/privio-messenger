@@ -29,7 +29,8 @@ class _ProxyScreenState extends State<ProxyScreen> {
       _user.text = config.username; _password.text = config.password;
       _enabled = config.enabled;
       _tor = config.tor;
-      if (_tor) { _host.clear(); _port.text = '1080'; }
+      // Tor's placeholder address is not a proxy somebody entered.
+      if (_tor) { _host.clear(); _port.text = '1080'; _enabled = false; }
     }
   }
   @override
@@ -41,6 +42,12 @@ class _ProxyScreenState extends State<ProxyScreen> {
     final state = PrivioScope.of(context);
     final text = AppText.of(context);
     ProxyConfig? config;
+    // Tor switched off, and no proxy of their own entered: saving that means
+    // connecting directly, not a form with its fields missing.
+    if (!testing && !_tor && !_enabled && _host.text.trim().isEmpty &&
+        (ProxyController.instance.config?.tor ?? false)) {
+      remove = true;
+    }
     try {
       if (!remove) {
         config = _tor
@@ -59,7 +66,11 @@ class _ProxyScreenState extends State<ProxyScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _status = testing ? text.proxyTestSuccess : text.proxySaved;
+        // The ordinary sentence adds that nothing is saved yet. Tor can only
+        // be tested once it is.
+        _status = testing
+            ? (_tor ? text.proxyTorReady : text.proxyTestSuccess)
+            : text.proxySaved;
         if (remove) {
           _enabled = false; _tor = false; _host.clear(); _port.text = '1080';
           _user.clear(); _password.clear();

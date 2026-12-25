@@ -20,6 +20,7 @@ import 'failure.dart';
 import 'license_controller.dart';
 import '../security/screen_shield.dart';
 import '../services/push_wake.dart';
+import '../services/sealed_sender_service.dart';
 import 'deep_links.dart';
 import '../services/wake_up.dart';
 import 'privio_services.dart';
@@ -640,6 +641,7 @@ class AppState extends ChangeNotifier {
           _recordSecurityEvent(
             enabled ? SecurityEventKind.proxyEnabled : SecurityEventKind.proxyDisabled,
           );
+      ProxyController.instance.onTorReady = _catchUpAfterTor;
     }
     // Read the sealed history back first, then start draining the queue and top
     // up prekeys — but never block the UI on any of it.
@@ -1275,6 +1277,31 @@ class AppState extends ChangeNotifier {
     _accountId = null;
     _stage = AppStage.welcome;
     notifyListeners();
+  }
+
+  /// Tor has a circuit. Everything asked for before that was refused, so what
+  /// a start normally fetches is fetched now.
+  ///
+  /// Sealed sender above all: without its certificate this device sends the
+  /// ordinary way, naming its account to the server, for as long as the app
+  /// runs. Somebody who turned Tor on is the last person that should happen to.
+  void _catchUpAfterTor() {
+    final account = _accountId;
+    if (_stage != AppStage.ready || account == null || _sessionToken == null) return;
+    // First, because opening a sealed message waits for it: an empty list
+    // would let through what somebody blocked had sealed.
+    detached(services.messaging.refreshBlocked());
+    _conversations?.stop();
+    _conversations?.start(token: _sessionToken);
+    if (services.sealedSender.status != SealedSenderStatus.on) {
+      detached(services.sealedSender.start(account));
+    }
+    final conversations = _conversations;
+    if (conversations == null) return;
+    detached(conversations.refreshContacts());
+    // Once per start is all prekeys get, and with Tor that one attempt always
+    // comes too early: they would never be replenished or replaced again.
+    detached(conversations.maintainKeys());
   }
 
   Future<void> setProxy(ProxyConfig? config) async {

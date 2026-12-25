@@ -12,6 +12,10 @@ abstract interface class EmbeddedTor {
 
   Future<void> stop();
 
+  /// Whether the SOCKS port still answers. A phone that suspends the app can
+  /// take its listening ports away without telling it.
+  Future<bool> isListening();
+
   /// Says that Tor stopped working after it had started.
   Stream<void> get failures;
 
